@@ -1,0 +1,38 @@
+{
+  "hospital": {
+    "native.csv": "5e1ce034022df4a73bb5b827db26ea25066f4efb123c985da23d16d20444516a",
+    "normalized.csv": "5e1ce034022df4a73bb5b827db26ea25066f4efb123c985da23d16d20444516a",
+    "stop": "input_and_queue_fixed_point",
+    "actions": 16128,
+    "changed": 363,
+    "errors": 386,
+    "correct": 339
+  },
+  "rayyan": {
+    "native.csv": "bad69771984f1563ecd6d1f2e618ae2b279e88b8f1f64575a89783619226f529",
+    "normalized.csv": "bad69771984f1563ecd6d1f2e618ae2b279e88b8f1f64575a89783619226f529",
+    "stop": "input_and_queue_fixed_point",
+    "actions": 3743,
+    "changed": 579,
+    "errors": 754,
+    "correct": 579
+  },
+  "beers": {
+    "native.csv": "2339735206aebaec31824ad0f5e1569825fb597785d163bf2ec2fc73a3e3f911",
+    "normalized.csv": "3cdcc3d00b428d31724a65aa53be2bc6cdd9fab0560af3aeec1d9860dc9acf12",
+    "stop": "input_and_queue_fixed_point",
+    "actions": 11580,
+    "changed": 3444,
+    "errors": 3482,
+    "correct": 3427
+  },
+  "flights": {
+    "native.csv": "dd554cce366b4d28bed5dc05076e8520f89a3e2be914a17b86242e603f66e172",
+    "normalized.csv": "dd554cce366b4d28bed5dc05076e8520f89a3e2be914a17b86242e603f66e172",
+    "stop": "refresh_budget_exhausted",
+    "actions": 8466,
+    "changed": 2579,
+    "errors": 3933,
+    "correct": 2298
+  }
+}

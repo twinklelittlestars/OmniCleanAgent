@@ -20,25 +20,63 @@ def write(p, obj):
     p.write_text(json.dumps(obj, ensure_ascii=False, indent=2, default=str))
 
 
-def bootstrap(data, name):
-    global pack
-    pack = json.loads(lzma.decompress((data / "inputs.json.xz").read_bytes()))
+def check_training(frame, labels, split):
+    ids = set(frame["__rid__"])
+    given = set(labels["__rid__"])
+    dev = set(map(str, split["dev_rids"]))
+    test = set(map(str, split["test_rids"]))
+    if len(ids) != len(frame) or list(labels) != list(frame):
+        raise ValueError("Dirty row IDs must be unique and label columns must match")
+    if len(given) != 20 or len(labels) != 20 or not given <= dev or not given <= ids:
+        raise ValueError("Expected 20 distinct development IDs")
+    if dev & test or not test <= ids:
+        raise ValueError("Development and evaluation rows must be disjoint")
+
+
+def bootstrap(data, name, mode):
+    """Build the original snapshot, then use one shared filtering and detection pipeline."""
+    import os
+
+    started = time.monotonic()
     dst = ROOT / "data/v16" / name
     labels = ROOT / "data/v16_shared20" / name
     for path in [dst, labels]:
         path.mkdir(parents=True)
-    for f in ("dirty.csv", "schema.json", "plan.json", "dev_labels.csv", "split.json"):
-        if digest((data / f).read_bytes()) != pack["hashes"][f]:
+    pack = None
+    if mode == "paper":
+        pack = json.loads(lzma.decompress((data / "inputs.json.xz").read_bytes()))
+    files = ["dirty.csv", "schema.json", "dev_labels.csv", "split.json"]
+    if mode != "fresh":
+        files.append("plan.json")
+    for f in files:
+        if pack is not None and digest((data / f).read_bytes()) != pack["hashes"][f]:
             raise ValueError(f"Input mismatch: {f}")
         if f != "dev_labels.csv":
             shutil.copyfile(data / f, dst / f)
         shutil.copyfile(data / f, labels / f)
     s = json.loads((dst / "schema.json").read_bytes())
     frame = pd.read_csv(dst / "dirty.csv", dtype=str, keep_default_na=False)
+    train = pd.read_csv(labels / "dev_labels.csv", dtype=str, keep_default_na=False)
+    check_training(frame, train, json.loads((dst / "split.json").read_bytes()))
     profile = profile_table(frame, s)
-    plan = json.loads((dst / "plan.json").read_bytes())
-    validate_profile(plan, profile)
     write(dst / "profile.json", profile)
+    if mode == "fresh":
+        from planner import select
+
+        plan = select(profile, ROOT / "planner")
+        write(dst / "plan.json", plan)
+    else:
+        plan = json.loads((dst / "plan.json").read_bytes())
+    validate_profile(plan, profile)
+    os.environ.pop("DASHSCOPE_API_KEY", None)
+    if pack is None:
+        from discovery import discover
+
+        mining = discover(frame, s, plan, ROOT / "mining")
+    else:
+        mining = pack["mining"]
+    if set(mining) != {r["rule_type"] for r in plan["rules"]}:
+        raise ValueError("Discovery outputs disagree with the selected families")
     cols = s["columns"]
     spec = dict(
         family="C03",
@@ -58,8 +96,9 @@ def bootstrap(data, name):
     known = {fd(r) for batch in rules for r in batch["rules"] if fd(r)}
     for entry in sorted(plan["rules"], key=lambda e: e["rule_type"]):
         fam = entry["rule_type"]
-        batch = pack["mining"][fam]
-        assert batch["entry"] == entry and batch["status"] == "executed"
+        batch = mining[fam]
+        if batch["entry"] != entry or batch["status"] != "executed":
+            raise ValueError(f"Missing or mismatched discovery result for {fam}")
         locs = defaultdict(set)
         for v in batch["violations"]:
             if cols[v["column"]]["impute"]:
@@ -82,25 +121,55 @@ def bootstrap(data, name):
             rules.append(dict(family=fam, rules=[r], entry=dict(columns=scope), violations=[]))
     write(dst / "shared_rules.json", rules)
     det = detect(frame, s, rules)
-    if digest((dst / "shared_rules.json").read_bytes()) != pack["rule_hash"]:
-        raise ValueError("Rule mismatch")
-    if digest(json.dumps(det["cells"], sort_keys=True).encode()) != pack["detection_hash"]:
-        raise ValueError("Detection mismatch")
+    rule_hash = digest((dst / "shared_rules.json").read_bytes())
+    detection_hash = digest(json.dumps(det["cells"], sort_keys=True).encode())
     write(dst / "detection.json", det)
-    write(dst / "rule_cost.json", dict(seconds=pack["rule_seconds"]))
+    if pack is not None:
+        if rule_hash != pack["rule_hash"] or detection_hash != pack["detection_hash"]:
+            raise ValueError("Rules or detection changed. Frozen proposals cannot be used.")
+        seconds = pack["rule_seconds"]
+        sources = pack["sources"]
+    else:
+        seconds = time.monotonic() - started
+        from generators import generate
 
-
-def load_initial(name, frame, schema):
-    sources = pack["sources"]
+        print(name, "running proposal generators", flush=True)
+        sources = generate(name, frame, s, rules, det, train, ROOT / "generators")
+    write(dst / "rule_cost.json", dict(seconds=seconds))
     h = sha(frame)
-    for rec in sources.values():
-        if rec["input_sha256"] != h:
-            raise ValueError("Component input mismatch")
+    if set(sources) != {"missForest", "HoloClean", "Baran", "BClean", "Horizon"}:
+        raise ValueError("Missing source record")
+    for tool, rec in sources.items():
+        if rec["input_sha256"] != h or rec["tool"] != tool or rec.get("reference_read"):
+            raise ValueError(f"Invalid component input for {tool}")
+        if rec["status"] == "not_applicable" and tool == "Horizon" and not rec["proposals"]:
+            continue
+        if rec["status"] != "executed":
+            raise RuntimeError(f"Proposal generation failed for {tool}")
+    receipt = dict(
+        mode=mode,
+        plan="Bailian" if mode == "fresh" else "saved",
+        discovery="saved" if pack is not None else "recomputed",
+        proposals="saved" if pack is not None else "recomputed",
+        dirty_sha256=h,
+        rule_sha256=rule_hash,
+        detection_sha256=detection_hash,
+        selected=sorted(mining),
+        retained=sum(len(b["rules"]) for b in rules),
+        suspects=len(det["cells"]),
+        sources={
+            k: dict(status=v["status"], proposals=len(v["proposals"]), seconds=v["seconds"])
+            for k, v in sources.items()
+        },
+    )
+    write(ROOT.parent / "run.json", receipt)
+    shutil.copyfile(dst / "plan.json", ROOT.parent / "plan.json")
     return sources, dict(
+        mode=mode,
         input_sha256=h,
         costs={k: v["seconds"] for k, v in sources.items()},
         provenance={},
-        trace_seconds=pack["trace_seconds"],
+        trace_seconds=pack["trace_seconds"] if pack is not None else 0.0,
     )
 
 

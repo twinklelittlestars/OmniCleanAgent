@@ -1,6 +1,6 @@
 """Build the worklist and run the cleaning agent."""
 import os
-from inputs import load_initial, load_program
+from inputs import load_program
 from optimizations import dump_graph_gzip
 
 HORIZON_ENABLED = TRAIN_SHARED20 = PROGRAM_ENABLED = EVENT_RULES_ENABLED = True
@@ -36,7 +36,7 @@ def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def prepare(name):
+def prepare(name, initial):
 
     folder = OUT / name
     folder.mkdir(parents=True, exist_ok=True)
@@ -44,7 +44,7 @@ def prepare(name):
     f = pd.read_csv(data / "dirty.csv", dtype=str, keep_default_na=False)
     s = json.loads((data / "schema.json").read_text())
     rs = json.loads((data / "shared_rules.json").read_text())
-    native, prep = load_initial(name, f, s)
+    native, prep = initial
     prep["shared_rules_sha256"] = digest(data / "shared_rules.json")
     prep["shared_preparation_seconds"] = json.loads((data / "rule_cost.json").read_text())[
         "seconds"
@@ -204,6 +204,9 @@ def run(name, pool, method, prepared):
         + prep["shared_preparation_seconds"]
         + sum(prep["costs"][n] for n in names)
     )
+    if prep["mode"] != "paper":
+        # The generators have just run inside the measured interval.
+        historical_charge = 0.0
     actual_pre_engine = prep["prepare_actual_seconds"] + time.monotonic() - start
     charged = historical_charge + actual_pre_engine
     save(
@@ -214,8 +217,8 @@ def run(name, pool, method, prepared):
             "actual_pre_engine_seconds": actual_pre_engine,
             "policy_seconds_in_elapsed_once": policy_cost["seconds"],
             "no_double_charging_policy": True,
-            "component_cache_io_in_prepare": True,
-            "cold_retraining_measured": False,
+            "component_cache_io_in_prepare": prep["mode"] == "paper",
+            "cold_retraining_measured": prep["mode"] != "paper",
         },
     )
     engine = PoolEngine(

@@ -1,17 +1,24 @@
 # OmniCleanAgent
 
-This repository contains the source code and data for the paper:
+This repository contains the source code and data for the paper
 
-**"OmniCleanAgent: A Self-Orchestrating Cleaning Agent for Relational Data."**
+**OmniCleanAgent: A Self-Orchestrating Cleaning Agent for Relational Data**
 
 ## File Structure
 
 ```
 OmniCleanAgent/
 ├── code/
-│   ├── main.py              # Main entry point
-│   ├── src/                 # Cleaning procedures, dual graphs, and priority queue
-│   └── requirements.txt     # Python dependencies
+│   ├── main.py
+│   ├── src/
+│   │   ├── planner.py       # LLM rule selection
+│   │   ├── discovery/       # Rule discovery and verification
+│   │   ├── generators/      # External proposal generators
+│   │   └── agent.py         # Worklist, dual graphs, scheduling and review
+│   ├── tests/
+│   ├── requirements.txt
+│   ├── discovery-requirements.txt
+│   └── TOOL_SETUP.md
 ├── data/
 │   ├── hospital/
 │   ├── rayyan/
@@ -31,48 +38,59 @@ The experiments use four datasets from the [Raha benchmark](https://github.com/B
 | Beers | 2,410 | 10 | 1,928 |
 | Flights | 2,376 | 6 | 1,891 |
 
-Each folder contains the dirty table, schema, split, 20 labeled development rows, and held-out reference rows. `plan.json` records the LLM-selected rules using the nine family IDs in the paper. `inputs.json.xz` contains the rule discovery results and the proposals from external tools for the original input.
-
-## Requirements
-
-```
-Python 3.12
-numpy==1.26.4
-pandas==2.2.3
-rapidfuzz==3.14.7
-jsonschema==4.26.0
-```
+Each experiment starts with `dirty.csv`, the schema, an entity split and 20 labeled development rows. Only the evaluator reads `test.csv`, after the predictions are saved and sealed. The main table scores the shared representation learned from the development rows.
 
 ## How to Run
 
-From the repository root, run:
+Run the following commands from the repository root with Python 3.12.
 
 ```bash
-cd code
-python -m pip install -r requirements.txt
-python main.py --dataset hospital
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r code/requirements.txt
+python code/main.py --dataset hospital --mode paper
 ```
 
-OmniCleanAgent runs offline. It validates the plan, filters rules, detects violations, generates local proposals, and schedules and reviews cleaning operations. The evaluator reads `test.csv` after the predictions are saved.
+| Mode | Rule selection | Rule mining and external proposals |
+| --- | --- | --- |
+| `paper` (default) | Saved plan | Saved tool outputs in `inputs.json.xz` |
+| `rebuild` | Saved plan | Recomputed from the dirty table |
+| `fresh` | New LLM request | Recomputed from the dirty table |
 
-## Parameters
+Each mode profiles the table, validates the plan, discovers supplemental FDs, filters rules, detects conflicts, learns transformations, builds local candidates and runs the same agent. The plans in `plan.json` use the nine family IDs in the paper. The saved tool outputs contain intermediate evidence.
 
-- `--dataset` (required): `hospital`, `rayyan`, `beers`, `flights`, or `all`.
-- `--out`: Output directory. The default is `output/` under the repository root. Use a new directory for each run.
-- `--keep-work`: Save the intermediate tables, graphs, and event logs.
-
-## Examples
-
-### Run OmniCleanAgent on Flights
+### Reproduce the main experiment
 
 ```bash
-python main.py --dataset flights --out ../output/flights_run
+python code/main.py --dataset all --mode paper --out output/paper
+python code/check.py output/paper
 ```
 
-### Run all four datasets
+The check compares both prediction files, the repair counts, the number of actions and the stopping condition with the paper run.
+
+### Rebuild the tools locally
+
+Install the [proposal generators](code/TOOL_SETUP.md) and the rule discovery dependencies. The setup commands download the required source code and rule resources. Cleaning in this mode runs offline.
 
 ```bash
-python main.py --dataset all --out ../output/main
+python -m pip install -r code/discovery-requirements.txt
+python code/src/discovery/assets.py
+python code/main.py --dataset all --mode rebuild --out output/rebuild
 ```
 
-Each dataset produces `native.csv`, `normalized.csv`, `status.json`, `seal.json`, and `metrics.json`. The main experiment scores `normalized.csv` after applying the shared representation mapping learned from the development rows. The elapsed time in `metrics.json` measures the local run with the supplied inputs.
+### Run from the dirty table with a new LLM plan
+
+Use the same tool installation as for `rebuild`. Copy [.env.example](.env.example) to `.env` in the repository root and set the Bailian endpoint, model and API key. Environment variables take precedence. This mode sends a dirty-table profile including sample values to the configured API. It reads neither `plan.json` nor `inputs.json.xz` from the dataset folder. A new plan can change the results.
+
+```bash
+python code/main.py --dataset hospital --mode fresh --allow-profile-upload --out output/fresh
+```
+
+## Parameters and Output
+
+- `--dataset` accepts `hospital`, `rayyan`, `beers`, `flights` or `all`.
+- `--out` selects the output directory. Use a new location for each run.
+- `--keep-work` retains the profile, intermediate files, graphs and event logs.
+- `--no-eval` runs cleaning without a test reference.
+
+Each run saves `plan.json`, `run.json`, `native.csv`, `normalized.csv`, `seal.json` and `status.json`. Evaluation adds `metrics.json` with precision, recall, F1 and the elapsed time of the selected mode.

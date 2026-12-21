@@ -1,0 +1,18 @@
+{
+  "missForest": {
+    "repo": "https://github.com/stekhoven/missForest.git",
+    "commit": "21c5c2633e1b5c0a069807a2e57ff27a686f834d"
+  },
+  "BClean": {
+    "repo": "https://github.com/thethe-github/BClean.git",
+    "commit": "bb8e09e3119dcc85475184592a311901a6b4c290"
+  },
+  "HoloClean": {
+    "repo": "https://github.com/HoloClean/holoclean.git",
+    "commit": "d4f5929a8e4d92d4f41eb058c04c96cdcb0af767"
+  },
+  "Horizon": {
+    "repo": "https://github.com/D2IP-TUB/Horizon.git",
+    "commit": "b8701d1d247ee8bb6c32d05836bf5e43d0f9ea72"
+  }
+}

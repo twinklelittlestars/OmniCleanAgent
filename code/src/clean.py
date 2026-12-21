@@ -3,7 +3,7 @@ import os, sys, time, json, hashlib
 from pathlib import Path
 
 
-def main(data, out):
+def main(data, out, mode):
     name = data.name
     work = out / "work"
     os.environ.update(OMNICLEAN_STORE=str(work), OMNICLEAN_OUTPUT=str(work / "run"))
@@ -17,9 +17,9 @@ def main(data, out):
 
     install_cell_key_cache()
     start = time.monotonic()
-    bootstrap(data, name)
+    initial = bootstrap(data, name, mode)
     print(name, "profile, rules and detection verified", flush=True)
-    prepared = agent.prepare(name)
+    prepared = agent.prepare(name, initial)
     prepared[-1]["prepare_actual_seconds"] = time.monotonic() - start
     print(name, len(prepared[-2]), "tasks prepared", flush=True)
     agent.run(name, "F", "Agent", prepared)
@@ -35,4 +35,4 @@ def main(data, out):
 
 
 if __name__ == "__main__":
-    main(*map(Path, sys.argv[1:]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])

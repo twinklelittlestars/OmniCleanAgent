@@ -59,7 +59,7 @@ def evaluate(data, output):
     )
 
 
-def run(name, base, keep):
+def run(name, base, keep, mode, score):
     data = CODE.parent / "data" / name
     dest = base / name
     dest.mkdir(exist_ok=False, parents=True)
@@ -74,14 +74,28 @@ def run(name, base, keep):
         PYTHONUTF8="1",
         PYTHONOPTIMIZE="0",
     )
+    if mode != "fresh":
+        env.pop("DASHSCOPE_API_KEY", None)
     started = time.monotonic()
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         output = dest if keep else Path(tmp)
-        subprocess.run([sys.executable, CODE / "src/clean.py", data, output], check=True, env=env)
+        subprocess.run(
+            [sys.executable, CODE / "src/clean.py", data, output, mode], check=True, env=env
+        )
         if not keep:
-            for file in ["native.csv", "normalized.csv", "seal.json", "status.json"]:
+            for file in [
+                "native.csv",
+                "normalized.csv",
+                "seal.json",
+                "status.json",
+                "plan.json",
+                "run.json",
+            ]:
                 (output / file).replace(dest / file)
     elapsed = time.monotonic() - started
+    if not score:
+        print(f"{name}: sealed predictions in {dest} ({elapsed:.2f} seconds)")
+        return
     metrics = evaluate(data, dest)
     metrics["elapsed_seconds"] = elapsed
     (dest / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
@@ -98,6 +112,24 @@ if __name__ == "__main__":
     parser.add_argument(
         "--keep-work", action="store_true", help="Keep intermediate files and event logs."
     )
+    parser.add_argument(
+        "--mode",
+        choices=("paper", "rebuild", "fresh"),
+        default="paper",
+        help="Reuse paper inputs, rebuild from the saved plan, or request a new plan and rebuild.",
+    )
+    parser.add_argument(
+        "--no-eval", action="store_true", help="Skip scoring. test.csv is not required."
+    )
+    parser.add_argument(
+        "--allow-profile-upload",
+        action="store_true",
+        help="Send dirty profiles with sample values to the configured Bailian service for fresh planning.",
+    )
     args = parser.parse_args()
+    if (args.mode == "fresh") != args.allow_profile_upload:
+        parser.error(
+            "Use --mode fresh and --allow-profile-upload together for online planning only."
+        )
     for dataset in DATASETS if args.dataset == "all" else [args.dataset]:
-        run(dataset, args.out.resolve(), args.keep_work)
+        run(dataset, args.out.resolve(), args.keep_work, args.mode, not args.no_eval)
