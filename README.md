@@ -95,5 +95,3 @@ python main.py --dataset all
 ```bash
 python main.py --dataset all --check
 ```
-
-Each dataset has its own output directory. The program saves the original repair output in `native.csv` and the cleaned table after shared representation mapping in `normalized.csv`. The reported precision, recall and F1 in `metrics.json` are computed on `normalized.csv`.
