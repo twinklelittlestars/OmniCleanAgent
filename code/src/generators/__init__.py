@@ -1,4 +1,3 @@
-"""Native proposal sources for the main experiment."""
 import os
 from pathlib import Path
 
@@ -7,7 +6,6 @@ PROJECT = HERE.parents[2]
 
 
 def child_env():
-    """Pass the runtime configuration to the workers without API credentials."""
     env = {
         k: os.environ[k]
         for k in (
@@ -46,7 +44,6 @@ def timeout():
 
 
 def generate(name, frame, schema, rules, detection, labels, work):
-    """Train original components independently on the same immutable input."""
     from .baran import generate_baran
     from .components import component, horizon
     from tools_adapter import sha, save

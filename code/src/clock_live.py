@@ -1,4 +1,3 @@
-"""Missing time pairs only. Static donors, one required versioned input."""
 from collections import defaultdict
 import re, hashlib, json
 from autonomous import Route
@@ -96,7 +95,6 @@ def derive(rows, schema, soft, tasks, raw, snapshot):
                 continue
             n, _, x, val, answer, ids = max(choices)
             q = (i, x)
-            # The query abstains if the committed version publishes another value.
             def lookup(observed, k=q, index={val: answer}):
                 return index.get(observed[k])
 

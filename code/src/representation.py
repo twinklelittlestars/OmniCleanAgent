@@ -1,9 +1,3 @@
-"""One common missing-token export convention, learned only from shared20.
-
-No candidate/source accuracy, model confidence, score or S/U is used. Native
-outputs remain untouched. The convention is applied identically after every
-method and is reported separately from the raw native track.
-"""
 import argparse
 import csv
 import hashlib
@@ -59,7 +53,6 @@ def _missing(value, spec):
 
 
 def build(root, dataset, out):
-    """Build and seal a shared20-only convention; returns the saved model dict."""
     start = time.monotonic()
     root, out = Path(root).resolve(), Path(out).resolve()
     if dataset not in DATASETS:
@@ -95,7 +88,6 @@ def build(root, dataset, out):
                 continue
             key = (col, raw[col])
             counts[key][row[col]] += 1
-            # Empty entity keys are not independent entity evidence.
             if not _missing(raw[group], schema["columns"].get(group, {})):
                 entities[key].add(raw[group])
     mappings, observations = [], []
@@ -205,10 +197,6 @@ def _validate_model(model):
 
 
 def load(model_path, root=None, dataset=None):
-    """Load the sealed model, optionally validating public dirty/schema hashes.
-
-    This does not reopen any labels. The saved ledger carries its 20-row cost.
-    """
     path = Path(model_path)
     model = json.loads(path.read_text())
     _validate_model(model)
@@ -227,7 +215,6 @@ def load(model_path, root=None, dataset=None):
 
 
 def export(frame, model, out):
-    """Return a copy in common representation; save normalized.csv + receipt."""
     start = time.monotonic()
     _validate_model(model)
     if list(frame.columns) != model["columns"]:
@@ -236,7 +223,7 @@ def export(frame, model, out):
         raise ValueError("export expects original string tokens, not parsed NaN")
     result = frame.copy()
     events = []
-    # Masks are built from the native frame; substitutions cannot chain.
+    # Match against the original values to prevent cascading substitutions.
     for mapping in model["mappings"]:
         col, a, b = mapping["column"], mapping["from"], mapping["to"]
         mask = frame[col].astype(str).eq(a)

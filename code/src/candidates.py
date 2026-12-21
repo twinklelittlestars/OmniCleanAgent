@@ -1,4 +1,3 @@
-"""Frozen donors, live target reads, deferred routes. Never accepts a reference."""
 from pathlib import Path
 from collections import Counter
 import sys, hashlib
@@ -71,7 +70,6 @@ class Factory:
                 )
             )
         self.constraints = self.build_public_constraints()
-        # Empty tasks remain visible and blocked; they are not silently discarded.
         routed = {r.target for r in self.routes}
         for cell in sorted(self.detected - routed):
             self.routes.append(
@@ -114,8 +112,6 @@ class Factory:
         )
 
         if fixed_donor is not None:
-            # The PFD producer returns this single complete donor or abstains.
-            # Keep the live determinant and version guard. Only bound the index.
             from finite_domains import CONTRACT
             import hashlib, json
 
@@ -197,7 +193,7 @@ class Factory:
                         )
                     ]
                     counts = good[rhs].value_counts()
-                    # A partial value dependency alone never fabricates a complete value.
+                    # Require one distinct full value among the matching donors.
                     if len(counts) != 1 or counts.iloc[0] < 3:
                         continue
                     value = str(counts.index[0])
@@ -216,7 +212,7 @@ class Factory:
                     lhs = [x.split("::", 1) for x in r["antecedents"]]
                     rhs, value = r["consequent"].split("::", 1)
                     if rhs in r.get("numeric_bins", {}):
-                        continue  # intervals are not exact repair values
+                        continue  # A bin gives a range of possible values.
                     if any(c in r.get("numeric_bins", {}) for c, v in lhs):
                         continue
                     for row in self.indexed.index:
@@ -233,7 +229,6 @@ class Factory:
 
     def build_public_constraints(self):
         constraints = []
-        # Only explicit, versioned public metadata; never learned statistics.
         for definition in self.schema.get("hard_formulas", []):
             lhs = definition["inputs"]
             rhs = definition["output"]

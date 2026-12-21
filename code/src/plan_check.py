@@ -1,4 +1,3 @@
-"""Dirty profile -> real model plan -> local column/parameter validation."""
 import json
 
 FAMILIES = {
@@ -39,7 +38,6 @@ FAMILIES = {
         "mlxtend fpgrowth; categorical transactions, supported combinations. Avoid identifier one-hot explosion.",
     ),
 }
-# Bounded adapter parameters; rule-specific discovery retains these exact settings.
 PARAMS = {
     "max_lhs": {"type": "integer", "minimum": 1, "maximum": 2},
     "min_support": {"type": "integer", "minimum": 2, "maximum": 1000},

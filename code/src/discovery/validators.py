@@ -1,4 +1,3 @@
-"""Real discovery tools + full scoped-table verification. No reference imports."""
 import json, time
 from pathlib import Path
 import pandas as pd
@@ -16,7 +15,6 @@ def discover(frame, schema, entry, out):
     valid = pd.Series(True, index=f.index)
     for c in cols:
         valid &= ~f[c].str.lower().isin(schema["columns"][c].get("missing_tokens", [""]))
-    # Missing positions remain tasks; tools requiring complete cases use an explicit scope.
     complete = f[valid].reset_index(drop=True)
     complete_ids = frame.loc[valid, schema["id_column"]].tolist()
     train = complete.head(p["sample_rows"])
@@ -36,7 +34,6 @@ def discover(frame, schema, entry, out):
     if family == "C01":
         from tdda.constraints import discover_df, verify_df
 
-        # Preserve observed strings. Learned ranges are descriptive, never hard repair bounds.
         path = out / "tdda_constraints.json"
         discover_df(f, constraints_path=str(path), verbose=False)
         verified = verify_df(f, str(path), verbose=False)
@@ -61,9 +58,7 @@ def discover(frame, schema, entry, out):
         a = db.afd.algorithms.Pyro()
         a.load_data(table=train)
         a.execute(error=p["max_error"], max_lhs=p["max_lhs"], threads=1, seed=0)
-        # Pyro returns minimal AFDs. Empty determinants suppress useful scoped
-        # nonempty hypotheses for near-constant RHS; verify their singleton
-        # specializations explicitly instead of silently dropping the family.
+        # For nearly constant targets, test singleton determinants omitted by Pyro.
         raw = {(tuple(x.lhs_indices), x.rhs_index) for x in a.get_fds()}
         hypotheses = {(lhs, rhs) for lhs, rhs in raw if lhs}
         for lhs, rhs in raw:
@@ -108,8 +103,7 @@ def discover(frame, schema, entry, out):
                     record,
                 )
             )
-        # Round-robin RHS coverage under the SAME model max_rules budget.
-        # The old column-index prefix starved all later RHS columns.
+        # Distribute the rule budget across dependent columns in round-robin order.
         buckets = {i: [] for i in range(len(cols))}
         for item in sorted(eligible, key=lambda x: x[:5]):
             buckets[item[4]].append(item)

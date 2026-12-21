@@ -1,4 +1,3 @@
-"""Symmetric content contracts at the existing pre-vote admission boundary."""
 import hashlib
 import json
 import time

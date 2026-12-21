@@ -1,4 +1,3 @@
-"""Pattern FD discovery and AutoTest semantic checks from verified upstream sources."""
 import ast, types, zipfile, re
 import numpy as np
 import pandas as pd
@@ -90,7 +89,6 @@ def semantic_functions():
         ("clean_url.py", {"VALID_URL_REGEX", "_check_url", "validate_url"}),
     ]:
         _extract(z.read("dataprep/clean/" + filename).decode(), names, ns)
-    # Date utility is standalone except for the archived NULL_VALUES constant.
     tree = ast.parse(z.read("dataprep/clean/clean_date_utils.py").decode())
     tree.body = [x for x in tree.body if not isinstance(x, ast.ImportFrom) or x.level == 0]
     date_ns = dict(ns)

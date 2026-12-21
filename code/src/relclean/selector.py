@@ -1,4 +1,3 @@
-"""Schema validation for a proposed edit."""
 from __future__ import annotations
 
 from collections import defaultdict

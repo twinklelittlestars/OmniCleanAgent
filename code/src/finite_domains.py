@@ -1,9 +1,3 @@
-"""Explicit finite domains only for proven frozen Factory proposal routes.
-
-Does not alter producer functions, inputs, version guards, provenance groups or
-admission. Call on a freshly built Factory before routes_for/bind wrap routes.
-Opaque producers remain opaque even if named like a supported imputation tool.
-"""
 from __future__ import annotations
 from collections import Counter, defaultdict
 import hashlib
@@ -15,11 +9,6 @@ CONTRACT = "factory-proposal-singleton-v29-1"
 
 
 def _scalar_code_templates(factory):
-    """Match the exact loaded constructor's known scalar-return code object.
-
-    The identity and bytecode shape guard against annotating arbitrary lambdas
-    with similar names or against a future changed Factory implementation.
-    """
     import dis
     from candidates import Factory
 
@@ -48,12 +37,6 @@ def _scalar_code_templates(factory):
 
 
 def annotate_factory(factory):
-    """Add trusted descriptive metadata to actual cached proposal Routes.
-
-    Fails closed to the conservative unknown path for unsupported constructors,
-    nonconstant producers, absent/colliding receipts, or wrapped routes.
-    Existing route objects and producer functions remain identical.
-    """
     started = time.monotonic()
     counts = Counter()
     templates = _scalar_code_templates(factory)
@@ -125,7 +108,6 @@ def annotate_factory(factory):
 
 
 def declared_values(route):
-    """Verify a complete finite-domain receipt after version/admission wraps."""
     p = route.provenance
     if p.get("finite_output_contract") != CONTRACT:
         return None

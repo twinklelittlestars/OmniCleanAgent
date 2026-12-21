@@ -1,4 +1,3 @@
-"""Whole dirty-table profile; intentionally accepts no reference path."""
 import hashlib, json
 import pandas as pd
 

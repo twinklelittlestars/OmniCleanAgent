@@ -1,4 +1,3 @@
-"""Dispatch the nine rule families on dirty records only."""
 import json
 import os
 from pathlib import Path
@@ -7,7 +6,6 @@ import sys
 
 
 def discover(frame, schema, plan, work):
-    """Build an isolated input and run each selected miner under its own budget."""
     from plan_check import validate
 
     validate(plan, list(schema["columns"]))

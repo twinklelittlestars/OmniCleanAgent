@@ -1,8 +1,3 @@
-"""Same two real local rebuilds, value-change/fixed-point triggers and FD scope.
-
-Drop-in drive(engine, original, schema, rs, native, initial, out, prep).
-No author retraining, reference reads, extra labels, S/U or source-group change.
-"""
 import importlib.util, json, time
 from pathlib import Path
 from autonomous import key
@@ -100,9 +95,7 @@ def drive(engine, original, schema, rs, native, initial, out, prep):
             if h == last:
                 record["status"] = "unchanged_input_skip"
                 summaries.append(record)
-                # A queue exhausted on the exact tool-input snapshot is a real
-                # input/queue fixed point. An unused budget is not an excuse to
-                # re-run identical tool inputs.
+                # The queue is empty and the last tool input is unchanged.
                 engine.stop = "input_and_queue_fixed_point"
                 break
             if time.monotonic() - engine.started >= engine.seconds:
@@ -160,7 +153,6 @@ def drive(engine, original, schema, rs, native, initial, out, prep):
                 bound, index, scope = bind_scoped(
                     fresh, factory, frame, refs, engine, native, opportunity, h, _old.bind
                 )
-            # Admission is applied once to the complete current raw cohort below.
             query_scope = queried([], factory)
             present = {(r.target, r.group) for r in bound if r.group != "no_support"}
             carried = []
@@ -221,9 +213,6 @@ def drive(engine, original, schema, rs, native, initial, out, prep):
             summaries.append(record)
             last = h
             engine.emit("real_local_refresh", **record)
-        # After the last rebuild, consume its suggestions normally. If that
-        # changes tool input again, report the exhausted refresh budget rather
-        # than falsely claiming whole-pipeline convergence.
         phase[0] = 3
         if engine.stop in {None, "fixed_point", "refresh_published_change_checkpoint"}:
             engine.stop = None

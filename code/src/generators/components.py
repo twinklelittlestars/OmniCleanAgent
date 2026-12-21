@@ -1,4 +1,3 @@
-"""Candidate generation on the original dirty snapshot, in isolated workers."""
 import contextlib
 import json
 import os
@@ -68,7 +67,6 @@ def _execute(cmd, out, env):
 
 
 def _encode(tool, frame, schema, cols):
-    """Use categorical tokens for HoloClean and R factors. Preserve BClean strings."""
     native = frame[cols].copy()
     encoding, decoding = {}, {}
     for c in cols:
@@ -152,7 +150,6 @@ def component(tool, frame, schema, rules, detection, out):
         inferred = {(int(x["_tid_"]), x["attribute"]) for x in inf.to_dict("records")}
     indexed = frame.set_index("__rid__")
     rejected = []
-    # BClean uses the native column-major iteration order, the other tools row-major.
     locations = (
         ((i, c) for c in cols for i in frame.index)
         if tool == "BClean"
@@ -209,7 +206,6 @@ def component(tool, frame, schema, rules, detection, out):
 
 
 def horizon(frame, schema, rules, out):
-    """Run Horizon's Graph algorithm 0 using shared ordinary FDs only."""
     import hashlib
 
     start = time.monotonic()

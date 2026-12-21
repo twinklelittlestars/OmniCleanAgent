@@ -1,9 +1,3 @@
-"""Shared-20 label allowlist for online v28 processes.
-
-This Python audit hook prevents accidental file reads, not adversarial code or
-native subprocess access. Author subprocesses require their own hook/isolated
-inputs. Install before preparation; do not import an evaluator in this process.
-"""
 import json
 import os
 import re
@@ -28,7 +22,6 @@ class LabelGuard:
         self.started = time.time()
 
     def _reason(self, path):
-        # Check resolved paths: symlink aliases cannot bypass the allowlist.
         name = path.name.lower()
         if name == "dev_labels.csv":
             return (
@@ -59,7 +52,6 @@ class LabelGuard:
             for p in parts[:-1]
         ):
             return "reference/source/evaluation directory unavailable online"
-        # Known old label-derived policies are never valid v28 runtime inputs.
         old = any(
             p in {"v18", "v21", "v25", "v26", "v27"}
             or re.match(r"relclean-v(?:18|21|25|26|27)-", p)
@@ -121,7 +113,6 @@ class LabelGuard:
 
 
 def install_guard(root, receipt_path=None):
-    """Install once per root. Returns a guard with flush()/snapshot()."""
     key = str(Path(root).resolve())
     if key in _INSTALLED:
         guard = _INSTALLED[key]

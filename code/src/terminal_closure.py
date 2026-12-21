@@ -1,10 +1,3 @@
-"""Close terminal review propagation through the unchanged engine.run().
-
-This adapter does not choose values, rebuild tools, add dependencies, or change
-S/U. It re-enters the same frozen engine only after a queue fixed point with
-pending review/propagation. Every actual review/check/version publication is
-performed by that engine. Persistent unresolved ties are a valid fixed point.
-"""
 from collections import Counter
 import hashlib
 import json
@@ -17,7 +10,6 @@ def _token(value):
 
 
 def _state(engine):
-    """A terminal-only signature; never evaluates candidates or their tools."""
     controller = getattr(engine, "event_rule_controller", None)
     cohort = getattr(engine, "admission_cohort", None)
     rows = [
@@ -58,12 +50,6 @@ def _state(engine):
 
 
 def install(engine, out, max_terminal_passes=64):
-    """Return an in-memory receipt; install after the frozen event-rule hook.
-
-    The same adapter and limit must be used by Agent and Static. No partial
-    result is called a fixed point if the new finite closure budget expires.
-    Existing wall/action/correction budgets and stop conditions take priority.
-    """
     if hasattr(engine, "_v30_terminal_closure"):
         return engine._v30_terminal_closure
     if not isinstance(max_terminal_passes, int) or max_terminal_passes < 1:

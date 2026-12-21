@@ -1,4 +1,3 @@
-"""Offline checks for the live planner boundary. No benchmark or API calls."""
 import io
 import json
 from pathlib import Path

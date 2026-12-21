@@ -1,8 +1,3 @@
-"""Symmetric, version-aware numeric-prefix proposal admission before voting.
-
-Frozen current-cohort logic is extended at the schema-valid producer boundary.
-The protected engine, source groups, E/S/U and correction callbacks are unchanged.
-"""
 import hashlib
 import inspect
 import json

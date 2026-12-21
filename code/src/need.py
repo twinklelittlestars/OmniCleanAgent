@@ -1,4 +1,3 @@
-"""Optional-null proposal eligibility. No label or reference input; no extra votes."""
 import json, time
 from collections import defaultdict, Counter
 from autonomous import Route
@@ -22,8 +21,7 @@ def qualify(routes, frame, schema, out):
         s = schema["columns"][cell[1]]
         return s.get("required") is True or s.get("nullable") is False
 
-    # Only already-admitted, independently executable frozen proposals corroborate.
-    # A still-pending relational path is not treated as available support.
+    # Count independent sources that can produce the value immediately.
     independent = defaultdict(set)
     for r in routes:
         if r.inputs or r.group == "no_support" or not missing(r.target):
@@ -37,7 +35,6 @@ def qualify(routes, frame, schema, out):
     output = []
     audit = []
     for r in routes:
-        # Existing actual rule paths keep their inputs and core availability checks.
         relationship = bool(r.provenance.get("rule_id"))
 
         def produce(observed, route=r, relationship=relationship):

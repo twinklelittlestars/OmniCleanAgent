@@ -1,4 +1,3 @@
-"""Lexical features and confidence bounds for source pairs."""
 import ast, hashlib, json, math, re, time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -27,7 +26,6 @@ def bounds(k, n):
 
 
 def lexical(value):
-    """Fixed structural context, never a dataset/column-specific rule."""
     x = str(value).strip()
     if not x:
         return "empty"

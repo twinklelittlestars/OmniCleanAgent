@@ -1,4 +1,3 @@
-"""Add symmetric conflict eligibility to the frozen current-cohort interface."""
 from pathlib import Path
 import time
 import cohort as frozen
@@ -56,7 +55,6 @@ def initial(
         routes, frame, schema, trace, labels, out, engine_getter, variant
     )
     model = build(cohort, labels, dataset, native, out, root=root)
-    # Costs are measured per run; decision content must match the shared model.
     shared = Path(out).parent / "paired_shared.json"
     identity = {k: v for k, v in model.items() if k != "seconds"}
     if shared.exists():

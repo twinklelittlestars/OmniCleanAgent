@@ -1,9 +1,3 @@
-"""Bounded, non-agent public-example program induction. No file/network I/O.
-
-Training reads only its arguments: original dirty rows, schema and public labels.
-Every rule is column scoped. All rules are one source group, never extra votes.
-This is supervised induction, not independently validated accuracy evidence.
-"""
 from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, localcontext, ROUND_HALF_EVEN
 from datetime import date
@@ -74,7 +68,6 @@ def _pairs(frame, schema, labels):
     columns = _columns(schema, rows)
     result, seen = [], set()
     for label in _records(labels):
-        # Long-form public cell labels are also accepted.
         is_long = all(k in label for k in ("row_id", "column", "new_value"))
         rid = _text(label["row_id"] if is_long else label.get(idcol, ""))
         if rid not in index:
@@ -100,7 +93,6 @@ def _parts(value):
     if len(spans) not in (2, 3):
         return None
     tokens = [m.group() for m in spans]
-    # Only punctuation/whitespace separates parts; no text is discarded.
     seps = [value[: spans[0].start()]]
     seps += [value[a.end() : b.start()] for a, b in zip(spans, spans[1:])]
     seps += [value[spans[-1].end() :]]
@@ -122,8 +114,6 @@ def _digits(token, style):
 
 
 def _affix_key(value):
-    # Only case, repeated whitespace and a terminal period are presentational.
-    # Currency, percentage, operators and other symbols remain meaningful.
     return re.sub(r"\s+", " ", value.strip().casefold()).removesuffix(".")
 
 
@@ -135,9 +125,6 @@ def _numeric(value):
     before, after = value[: m.start()], value[m.end() :]
     if any(ch.isdigit() for ch in before + after):
         return None
-    # Operators/ranges must not become arbitrary decoration.
-    # Alphabetic hyphens belong to an observed affix word, not a numeric range.
-    # The word content still has to match an actual learned affix exactly.
     affixes = re.sub(r"(?<=[^\W\d_])-(?=[^\W\d_])", "", before.strip() + after.strip())
     if any(ch in "+-/\\" for ch in affixes):
         return None
@@ -204,7 +191,6 @@ def _apply(rule, value):
             if (prefix, suffix) != (rule["input_prefix"], rule["input_suffix"]):
                 return None
         else:
-            # Punctuation-only suffixes are exact (e.g. percent is meaningful).
             for found, wanted in ((prefix, rule["input_prefix"]), (suffix, rule["input_suffix"])):
                 if _affix_key(wanted):
                     if _affix_key(found) != _affix_key(wanted):
@@ -223,13 +209,11 @@ def _derive(old, new):
         rule = dict(kind="normalize", ops=list(seq))
         if _apply(rule, old) == new:
             yield rule
-    # Repeated character/subsequence edits are learned from actual examples.
     for tag, a, b, c, d in SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
         if tag in ("replace", "delete") and 0 < b - a <= 8 and d - c <= 8:
             rule = dict(kind="replace", old=old[a:b], new=new[c:d])
             if _apply(rule, old) == new:
                 yield rule
-            # One repeated code point can generalize differing run lengths.
             if d == c and len(set(old[a:b])) == 1:
                 rule = dict(kind="replace", old=old[a], new="")
                 if _apply(rule, old) == new:
@@ -284,12 +268,6 @@ def _derive(old, new):
 
 
 def _fit_base(frame, schema, labels):
-    """Return JSON-compatible model; public labels include unchanged cells.
-
-    No scoring against nonpublic rows. Generic rules need >=2 distinct dirty
-    values and >=2 supporting rows. Literal rules need >=2 supporting rows.
-    A contradictory application to ANY public cell rejects the rule.
-    """
     _, columns, pairs = _pairs(frame, schema, labels)
     bycol = defaultdict(list)
     for p in pairs:
@@ -306,7 +284,6 @@ def _fit_base(frame, schema, labels):
         rejected = Counter()
         candidates = sorted(proposed.items())
         overflow = max(0, len(candidates) - MAX_RULES_PER_COLUMN)
-        # Bound is deterministic, independent of any test output or score.
         for _, rule in candidates[:MAX_RULES_PER_COLUMN]:
             support, harm = [], []
             for p in examples:
@@ -442,8 +419,7 @@ def _layout_valid(tokens, layout):
     if len(year_token) not in (2, 4):
         return False
     year = int(year_token)
-    # A two-digit label does not identify a century. These four representatives
-    # cover the Gregorian 400-year validity cycle; none is asserted as truth.
+    # Four candidate centuries cover the Gregorian leap-year cycle.
     years = [2000 + year, 2100 + year, 2200 + year, 2300 + year] if len(year_token) == 2 else [year]
     for candidate_year in years:
         try:
@@ -459,7 +435,6 @@ def _temporal_contract(col, spec, examples):
     declared = bool(spec.get("temporal")) or bool(
         roles & {"date", "datetime", "timestamp", "temporal"}
     )
-    # Generic complete snake/camel tokens, never substring 'date' in candidate.
     spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", col)
     tokens = set(re.findall(r"[a-z]+", spaced.casefold()))
     named = bool(tokens & {"date", "datetime", "created", "updated", "timestamp"})
@@ -501,11 +476,6 @@ def _temporal_contract(col, spec, examples):
 
 
 def fit(frame, schema, labels):
-    """Learn base programs, then annotate evidence-backed semantic guards.
-
-    No additional labels, no lower support threshold, no baseline predictions.
-    Semantic guards only remove unsupported values; they do not choose answers.
-    """
     model = _fit_base(frame, schema, labels)
     _, columns, pairs = _pairs(frame, schema, labels)
     bycol = defaultdict(list)
@@ -598,7 +568,6 @@ def propose_with_audit(frame, schema, model):
                 if semantic_reason:
                     reasons[semantic_reason] += 1
                 if value is not None and value != old:
-                    # Missing representation is shared export, never a vote.
                     if _missing(value, schema["columns"][col]):
                         reasons["missing_output_not_repair_candidate"] += 1
                     else:
@@ -624,7 +593,6 @@ def propose_with_audit(frame, schema, model):
 
 
 def propose(frame, schema, model):
-    """One merged proposal per cell, no keep vote and no S/U decision."""
     return propose_with_audit(frame, schema, model)[0]
 
 
@@ -790,7 +758,6 @@ def numeric_scope(old, contract):
 
 
 def candidate_verdict(model, column, old, new):
-    """Same predicate for every source; no votes, ranking or wrong confirmation."""
     contracts = model["semantic_contracts"].get(column, {})
     temporal = contracts.get("temporal", {})
     if temporal.get("content_preserving") and _date_parts(old):

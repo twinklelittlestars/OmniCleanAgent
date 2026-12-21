@@ -1,4 +1,3 @@
-"""Current shared-rule local routes and KNN, with immutable donor provenance."""
 import copy, json, time, hashlib
 from collections import Counter
 from candidates import Factory
@@ -66,8 +65,7 @@ def routes_for(native, factory, engine, generation):
         else:
             readcols = set(factory.schema["columns"])
             live = ()
-        # The mapping/KNN really read current snapshot columns; raw cells are frozen
-        # evidence, only already published result versions become graph references.
+        # Only published results create version dependencies.
         frozen = {c: factory.values[c] for c in r.inputs if c not in live}
         versions = (
             {

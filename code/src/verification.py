@@ -1,4 +1,3 @@
-"""Replay frozen rule definitions; statistical failures are audits, not truth."""
 import json, re, sys
 from pathlib import Path
 import numpy as np
@@ -62,7 +61,6 @@ class Monitor:
             c = r.get("column")
             if kind == "regex":
                 return int((~target[c].str.match(r["pattern"])).sum())
-            # Replay learned field constraints without promoting them to hard bounds.
             d = r.get("observed_constraints", {})
             mask = pd.Series(False, index=target.index)
             if "min_length" in d:
@@ -95,7 +93,6 @@ class Monitor:
             or family == "C06"
             and kind != "unary_comparison"
         ):
-            # Count incident violating ordered pairs; full scan uses the same predicate.
             for index, left in target.iterrows():
                 mask = pd.Series(False, index=f.index)
                 if family == "C03":

@@ -1,5 +1,3 @@
-"""Soft detection only. Apply archived parameters on the scoped dirty table."""
-
 from pathlib import Path
 import os, csv, json
 from collections import defaultdict, Counter

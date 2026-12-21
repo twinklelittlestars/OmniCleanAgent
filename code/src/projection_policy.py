@@ -1,9 +1,3 @@
-"""Candidate-only, source-neutral information-preservation admission policy.
-
-No I/O, dataset names, source names, row exemptions, or learned test targets.
-The caller supplies schema missing markers and public-development contracts.
-This policy withholds one source/value suggestion; it never confirms an error.
-"""
 from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -12,7 +6,6 @@ import re
 POLICY_VERSION = "v32-numeric-prefix-preservation-2"
 NUMBER = r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 NUMBER_RE = re.compile(NUMBER)
-# No partial-token matching: 19 is not the complete numeric prefix of 19.2.
 NUMERIC_SEQUENCE = r"[+-]?" + NUMBER + r"(?:\s*[-\u2013\u2014/]\s*" + NUMBER + r")*"
 PURE_RE = re.compile(r"^\s*(" + NUMERIC_SEQUENCE + r")\s*$")
 PREFIX_RE = re.compile(r"^\s*(" + NUMERIC_SEQUENCE + r")")
@@ -24,7 +17,6 @@ def is_missing(value, spec):
 
 
 def numeric_signature(value):
-    """Ordered exact decimal values; '-' between adjacent values is a range."""
     value = str(value)
     spans = list(NUMBER_RE.finditer(value))
     out = []
@@ -35,8 +27,7 @@ def numeric_signature(value):
         except (InvalidOperation, ValueError, OverflowError):
             return None
         prefix = value[previous_end : span.start()].rstrip()
-        # A range separator has no intervening semantic text. A leading unary
-        # minus, including after a unit prefix, must not lose its sign.
+        # Distinguish a range separator from a unary minus.
         negative = prefix.endswith("-") and (
             i == 0 or re.search(r"[^\s+\-\u2013\u2014/]", prefix[:-1])
         )
@@ -45,8 +36,7 @@ def numeric_signature(value):
         if not any(d != "0" for d in digits):
             out.append("0e0")
         else:
-            # Decimal.normalize() would round using the process precision and
-            # can overflow on large exponents. Canonicalize its exact tuple.
+            # Use the decimal tuple to preserve all significant digits.
             trailing = len(digits) - len(digits.rstrip("0"))
             digits = digits.rstrip("0")
             out.append(("-" if negative else "") + digits + "e" + str(exponent + trailing))
@@ -62,7 +52,6 @@ def normalized_template(value):
 
 
 def numeric_structure(value):
-    """Keep range/fraction separator meaning; typography-only dash variants agree."""
     spans = list(NUMBER_RE.finditer(str(value)))
     return tuple(
         str(value)[left.end() : right.start()].strip().replace("\u2013", "-").replace("\u2014", "-")
@@ -107,8 +96,6 @@ def base_reason(old_value, new_value, spec):
     old_match = PREFIX_RE.match(old)
     if old_match is None:
         return "not_a_numeric_prefix_projection"
-    # Both complete lexical numeric tokens must agree. A changed numeric value,
-    # integer truncation, or reconstructed identifier is outside this guard.
     left_values = numeric_signature(old_match.group(1))
     right_values = numeric_signature(new_match.group(1))
     if left_values is None or right_values is None:
@@ -121,12 +108,6 @@ def base_reason(old_value, new_value, spec):
 
 
 def learn_contracts(examples, column_specs):
-    """Learn exact transformation templates from actual public dirty→label pairs.
-
-    Each example contains column, old_value, new_value, and optionally row_id.
-    Numeric labels without an actual matching transformation add no contract.
-    In-sample examples are authorization evidence, not accuracy estimates.
-    """
     grouped = defaultdict(list)
     for example in examples:
         col = str(example["column"])
@@ -152,13 +133,6 @@ def learn_contracts(examples, column_specs):
 
 
 def add_decorative_prefix_contracts(exact_contracts):
-    """One supported abstraction from bare AND decorated public transforms.
-
-    Two actual templates must share a column and output template. The extended
-    one has a proper whole-token prefix matching the bare one, followed only by
-    words. Both exact templates were learned with full numeric conservation.
-    This is in-sample semantic induction, never a measured accuracy guarantee.
-    """
     exact = [dict(c) for c in exact_contracts if c.get("contract_kind", "exact") == "exact"]
     result = [dict(c, contract_kind="exact") for c in exact]
     for bare in exact:
@@ -193,7 +167,6 @@ def add_decorative_prefix_contracts(exact_contracts):
 
 
 def judge(old_value, new_value, spec, column, contracts):
-    """Return pass_through, authorized, or unknown before source grouping/voting."""
     base = base_reason(old_value, new_value, spec)
     if base in {"unparseable_numeric_projection", "incompatible_numeric_projection_structure"}:
         return {"decision": "unknown", "reason": base, "policy_version": POLICY_VERSION}
@@ -240,12 +213,6 @@ def judge(old_value, new_value, spec, column, contracts):
 
 
 def fit_templates(frame, schema, labels):
-    """Build a JSON-serializable model from original dirty/public labels only.
-
-    ``frame`` and ``labels`` are already-loaded string-valued DataFrames. No file
-    is opened here. The caller is responsible for enforcing the public-label
-    boundary and retaining original input/version hashes.
-    """
     rid = schema["id_column"]
     dirty = frame.set_index(rid) if rid in frame.columns else frame
     public = labels.set_index(rid) if rid in labels.columns else labels
@@ -280,7 +247,6 @@ def fit_templates(frame, schema, labels):
 
 
 def decide(model, column, old, new):
-    """Stable caller API: {'decision': 'pass' | 'unknown', 'reason': ..., ...}."""
     if model["policy_version"] != POLICY_VERSION:
         raise ValueError("Projection-policy version mismatch")
     if column not in model["column_specs"]:

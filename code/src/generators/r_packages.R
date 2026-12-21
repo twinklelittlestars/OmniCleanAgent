@@ -1,4 +1,3 @@
-# Keep the experiment's ranger version independent of the system R library.
 lib <- Sys.getenv("R_LIBS_USER")
 if (!nzchar(lib)) stop("Set R_LIBS_USER to a writable directory")
 dir.create(lib, recursive=TRUE, showWarnings=FALSE)

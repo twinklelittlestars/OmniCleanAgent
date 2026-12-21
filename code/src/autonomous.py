@@ -1,9 +1,3 @@
-"""Reference-free route dependencies, S/U scheduling and automatic correction.
-
-A route declares actual live input cells before it can produce a candidate.
-Alternative routes are OR; inputs within a route are AND. Frozen donor evidence
-is separate from live result reads. Learned statistical rules cannot confirm wrong.
-"""
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 import json
@@ -115,7 +109,6 @@ class BaseEngine:
         for route in self.by_target[cell]:
             if not all(self.available(c) for c in route.inputs):
                 continue
-            # Capture precisely what the tool consumes, not entire columns.
             observed = {c: self.values[c] for c in route.inputs}
             try:
                 value = route.produce(dict(observed))
@@ -142,6 +135,7 @@ class BaseEngine:
                 "reads": refs,
                 "provenance": route.provenance,
             }
+            # Each source group contributes one vote per candidate.
             groups[value].add(route.group)
             evidence[value].append(item)
         if getattr(self, "withdrawal_guard", False):

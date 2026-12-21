@@ -1,7 +1,5 @@
 args <- commandArgs(trailingOnly=TRUE)
 library(foreach); library(iterators); library(randomForest); library(ranger)
-# Explicit v8 configuration patch: unordered categorical factors use deterministic
-# level order rather than multiclass PCA ordering. Author algorithm otherwise unchanged.
 source_text <- readLines(args[1])
 source_text <- gsub('respect.unordered.factors = "order"', 'respect.unordered.factors = "ignore"', source_text, fixed=TRUE)
 eval(parse(text=source_text))

@@ -1,4 +1,3 @@
-"""Generate fresh predictions without reading evaluation labels."""
 import os, sys, time, json, hashlib
 from pathlib import Path
 

@@ -1,4 +1,3 @@
-"""Prepare fresh native author workers; never reuse their predictions."""
 from pathlib import Path
 from . import child_env
 import os, json, shutil, subprocess
@@ -8,7 +7,6 @@ import tempfile, socket
 
 @contextmanager
 def postgres(env):
-    # A new private, disposable cluster for each run. No system DB changes.
     pg = Path(
         subprocess.check_output(["pg_config", "--bindir"], text=True, env=env).strip()
     )

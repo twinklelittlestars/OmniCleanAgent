@@ -1,4 +1,3 @@
-"""FD review uses the rule's actual participating columns, not the family scope."""
 import copy
 from scoped_monitor import ScopedMonitor
 

@@ -1,4 +1,3 @@
-"""Absence outside a tool's query scope is not evidence withdrawal."""
 import json
 from pathlib import Path
 import pandas as pd
@@ -37,7 +36,7 @@ def queried(native, factory):
                     break
                 record = json.loads(p.read_text()) if p.exists() else {}
                 path = record.get("cache_source")
-            scopes[group] = scope  # Unknown scope cannot justify withdrawing unqueried support.
+            scopes[group] = scope  # Unknown query scope leaves prior support intact.
     scopes["dirty_neighbor_context"] = {
         (str(row["__rid__"]), c)
         for _, row in frame.iterrows()
@@ -64,7 +63,7 @@ def retain_unqueried(routes, native, factory, engine):
         if scope is not None and old.target in scope:
             continue
         if not engine.route_viable(old):
-            continue  # Check actual availability, versions, schema.
+            continue
         kept.append(
             Route(
                 old.name,

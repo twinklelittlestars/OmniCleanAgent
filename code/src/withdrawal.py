@@ -1,4 +1,3 @@
-"""Remember only actually deferred ties. Never change votes, S, U or the task value."""
 from relclean.validity import _missing
 from autonomous import key
 
@@ -8,7 +7,6 @@ from functools import lru_cache
 
 @lru_cache(maxsize=16384)
 def is_clock(value):
-    # Strict whole-value parsing only. Do not strip date, status or other text.
     return bool(
         re.fullmatch(
             r"(?:(?:0?[1-9]|1[0-2]):[0-5][0-9](?::[0-5][0-9])?\s*[ap]\.?m\.?|(?:[01]?[0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?)",
@@ -36,6 +34,7 @@ def defer(engine, cell, value, S, record=False):
     now = engine.live_votes.get(cell, {})
     if prior != old or value not in then or not now.get(value):
         return False
+    # Distinguish new support from withdrawal of a competing vote.
     if not now[value] <= then[value] or len(then[value]) != max(map(len, then.values())):
         return False
     rivals = [k for k in then if k != value and len(then[k]) == len(then[value])]

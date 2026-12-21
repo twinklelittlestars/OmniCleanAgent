@@ -1,4 +1,3 @@
-"""Evidence eligibility outside the unchanged queue core; public development labels only."""
 import json, math, time
 from collections import defaultdict, Counter
 from pathlib import Path
@@ -53,7 +52,6 @@ def apply(routes, frame, schema, trace, labels, out, variant):
             "provenance_abstentions": len(removed),
             "calibration_abstentions": 0,
         }
-    # Enumerate eligible snapshot values, deduplicate each source/cell/value.
     proposals = set()
     cellvalues = defaultdict(set)
     for r in filtered:

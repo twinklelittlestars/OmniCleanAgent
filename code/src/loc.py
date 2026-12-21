@@ -1,6 +1,3 @@
-"""Reverse indices over version readers and constraint participants."""
-
-
 def update(e, c, sources):
     for src in e.previous_reads.get(c, ()):
         e.readers[src].discard(c)

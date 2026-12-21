@@ -1,4 +1,3 @@
-"""Process one validated family from its isolated working directory."""
 import json
 from pathlib import Path
 import sys

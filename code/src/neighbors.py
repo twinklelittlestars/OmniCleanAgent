@@ -1,4 +1,3 @@
-"""Contextual KNN proposals and donor evidence."""
 from __future__ import annotations
 
 from collections import Counter, defaultdict
@@ -36,11 +35,6 @@ def _plain_number(raw: Any) -> float | None:
 
 
 def _number(raw: str, spec: dict) -> tuple[float | None, bool]:
-    """Parse ordinary numbers or explicitly declared units/percentages.
-
-    The boolean denotes an explicitly declared decoration that was removed.
-    It does not authorize silently replacing ordinary numeric strings.
-    """
     value = _plain_number(raw)
     if value is not None:
         return value, False
@@ -90,7 +84,6 @@ def _canonical_number(value: float) -> str:
         return "0"
     if value.is_integer():
         return str(int(value))
-    # This preserves ordinary dataset precision without binary float artifacts.
     return format(value, ".15g")
 
 
@@ -104,11 +97,9 @@ def _mode(values: list[str]) -> tuple[str | None, int]:
 
 def _render_number(value: float, spec: dict, observed: list[str]) -> str | None:
     if spec.get("integer", False):
-        # Half away from zero, rather than an accidental platform/string cast.
         value = float(math.floor(value + 0.5) if value >= 0 else math.ceil(value - 0.5))
     if not _numeric_allowed(value, spec):
-        # A median can fall outside a discrete permitted domain.  Use the
-        # closest observed valid value, with deterministic tie handling.
+        # Project an out-of-domain median onto the nearest valid observation.
         possible = [
             (abs(num - value), raw, num)
             for raw in observed
@@ -123,8 +114,6 @@ def _render_number(value: float, spec: dict, observed: list[str]) -> str | None:
         return _mode(plain_matches)[0]
     if spec.get("normalize_numeric", False):
         return _canonical_number(value)
-    # Reuse the common *ordinary* donor format when it does not round away
-    # information.  No unit suffix or percentage is inferred from frequencies.
     scales = []
     for raw in observed:
         matched = re.fullmatch(r"[+-]?\d+(?:\.(\d+))?", raw.strip())
@@ -262,13 +251,6 @@ def _column_fill(context: _Context, column: str) -> tuple[str | None, dict]:
 
 
 def impute_mixed_knn(dirty: pd.DataFrame, schema: dict, *, seed: int = 0) -> MethodResult:
-    """Gower-style mixed distance; median/mode of k nearest valid donors.
-
-    Categorical differences are equality mismatches, including numeric-looking
-    nominal strings. Numeric differences are scaled by dirty-data valid range.
-    Only jointly valid predictor cells contribute to a distance. No index/row ID
-    is used. No-comparison cases explicitly fall back to a column aggregate.
-    """
     context = _Context(dirty, schema, "impute_mixed_knn", seed)
     k = int(context.options.get("k", 5))
     min_shared = int(context.options.get("min_shared_features", 1))
@@ -330,7 +312,7 @@ def impute_mixed_knn(dirty: pd.DataFrame, schema: dict, *, seed: int = 0) -> Met
                 distance_sum[good] += difference
                 shared[good] += 1
             eligible = context.valid[column] & (shared >= min_shared)
-            eligible[row] = False  # A nonempty target cannot be its own donor.
+            eligible[row] = False  # Exclude the target row from its donor set.
             scope = context.options.get("context_donors")
             if scope is not None:
                 allowed = set(scope.get(column, {}).get(str(context.ids[row]), []))
@@ -347,7 +329,7 @@ def impute_mixed_knn(dirty: pd.DataFrame, schema: dict, *, seed: int = 0) -> Met
             if not len(donors) and (scope is not None or not context.missing[column][row]):
                 qa["reason"] = "no_compatible_context_donor"
                 no_donors += 1
-                continue  # No global-only guess for a nonempty conflict.
+                continue
             if not len(donors):
                 value, evidence = _column_fill(context, column)
                 if value is None:
@@ -364,8 +346,7 @@ def impute_mixed_knn(dirty: pd.DataFrame, schema: dict, *, seed: int = 0) -> Met
                 continue
             distances = distance_sum[donors] / shared[donors]
             ordered = np.lexsort((donors, -shared[donors], distances))
-            # Include the entire equal-distance/equal-coverage boundary shell.
-            # Physical row order must not select which equally close evidence counts.
+            # Include all ties at the kth distance and coverage boundary.
             boundary = donors[ordered[min(k, len(donors)) - 1]]
             boundary_distance = distance_sum[boundary] / shared[boundary]
             selected = [

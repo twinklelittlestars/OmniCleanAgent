@@ -1,11 +1,3 @@
-"""Current-cohort admission, using frozen v18 E training and v19 need rules.
-
-No score, reference, source weight, source-group change, S/U or new dependency.
-Rejected wrappers are never reused as raw producers. Conflict eligibility is
-computed simultaneously from actual available/legal pre-gate producers; the
-learned E decision table is unchanged. Optional-null support uses the same two
-independent zero-live-input sources, required and relationship exemptions.
-"""
 from __future__ import annotations
 from collections import Counter, defaultdict
 from contextlib import contextmanager
@@ -24,7 +16,6 @@ def save(path, value):
 
 
 def unwrap_route(route):
-    """Strip only recognized old admission wrappers, never dependency binders."""
     seen = set()
     while id(route) not in seen:
         seen.add(id(route))
@@ -124,11 +115,6 @@ class FrozenAdmissionCohort:
             self.wrapped_by_target[target] = wrapped_routes
 
     def replace_targets(self, replacements):
-        """Update only given target cohorts; return their wrapped paths.
-
-        The caller updates actual engine route/dependency indexes using these
-        paths. No whole-pool list is materialized on this incremental path.
-        """
         for target, routes in replacements.items():
             fresh = unwrap_routes(routes)
             assert all(r.target == target for r in fresh)
@@ -167,11 +153,6 @@ class FrozenAdmissionCohort:
                     engine.dirty.add(target)
 
     def replace_raw_routes(self, targets, new_raw_routes):
-        """Replace complete target cohorts; caller installs returned full routes.
-
-        Dependency indexes must be replaced by the caller's normal route-update
-        path. This method never adds evidence edges or modifies trusted results.
-        """
         targets = set(targets)
         fresh = unwrap_routes(new_raw_routes)
         assert all(r.target in targets for r in fresh)
@@ -209,7 +190,7 @@ class FrozenAdmissionCohort:
         started = time.monotonic()
         engine = self.engine_getter()
         assumed = self._assumed[-1] if self._assumed else None
-        # A hypothetical U probe may substitute only its actual assumed input.
+        # For U, substitute only the predecessor under consideration.
         overrides = (
             {assumed: str(observed[assumed])} if assumed is not None and assumed in observed else {}
         )
@@ -270,8 +251,6 @@ class FrozenAdmissionCohort:
                 information_abstained.append((route, value))
                 continue
             produced.append((route, value))
-        # Exactly the v18 conflict meaning: distinct nonmissing values. Same
-        # source may express disagreements, but never creates an extra group.
         alternatives = {v for _, v in produced if not self._missing(target, v)}
         admitted = []
         for route, value in produced:
@@ -303,8 +282,6 @@ class FrozenAdmissionCohort:
             else:
                 result[id(route)] = value
                 reasons[id(route)] = "accepted"
-        # Cache lifetime is one synchronous candidates() call. Raw producers are
-        # re-evaluated outside it, so external scope/version guards cannot stale.
         if cache is not None:
             cache[cachekey] = result
         audit_produced = produced + information_abstained
@@ -384,11 +361,8 @@ class FrozenAdmissionCohort:
 
 
 def install(engine, cohort):
-    """Cache only within one call; retain real hypothetical U route feasibility."""
     engine.admission_cohort = cohort
     cohort.invalidate()
-    # A support-group audit iterates all paths for one target. Share one
-    # synchronous evaluation, including calls made by existing reconcile().
     import support_review
 
     if not getattr(support_review, "current_cohort_group_hook_installed", False):
@@ -425,7 +399,6 @@ def install(engine, cohort):
 
 
 def initial(routes, frame, schema, trace, labels, out, engine_getter, variant="E"):
-    """Run exact frozen training once, then replace only stale admission wrappers."""
     from policy import apply
 
     start = time.monotonic()
@@ -438,7 +411,6 @@ def initial(routes, frame, schema, trace, labels, out, engine_getter, variant="E
     cohort = FrozenAdmissionCohort(
         unwrap_routes(trained), frame, schema, calibration, engine_getter, out
     )
-    # Evaluate the initial raw snapshot for transparent availability diagnostics.
     for target in cohort.by_target:
         cohort._evaluate(target, {})
     overhead = time.monotonic() - start - cost["seconds"]

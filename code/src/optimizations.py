@@ -1,4 +1,3 @@
-"""Pure execution/serialization accelerators; no decisions or evidence are changed."""
 from functools import lru_cache
 import gzip
 import json
@@ -6,11 +5,6 @@ import sys
 
 
 def install_cell_key_cache():
-    """Memoize the frozen pure key(cell) function, retaining its exact spelling.
-
-    Replacement is restricted to loaded relclean modules holding the identical
-    original function. No task/candidate/version state enters this cache.
-    """
     import autonomous
 
     original = autonomous.key
@@ -32,13 +26,6 @@ def install_cell_key_cache():
 
 
 def dump_graph_gzip(artifact, path, chunk_characters=1024 * 1024):
-    """Preserve exact default JSON text using C-encoded audit records.
-
-    Split only the root mapping and its immediate list/dict values. Each record
-    is encoded by the standard C encoder, then buffered to roughly one MiB. This
-    removes millions of Python encoder tokens/writes without dropping any audit
-    information. Peak extra buffering is one chunk plus the largest audit record.
-    """
     encoder = json.JSONEncoder(default=str)
 
     def sections():

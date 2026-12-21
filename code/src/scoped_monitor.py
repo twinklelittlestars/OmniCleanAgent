@@ -1,4 +1,3 @@
-"""Incremental complete-case scope, exactly the same registered predicates."""
 import json, re
 import numpy as np
 import pandas as pd

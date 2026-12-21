@@ -1,4 +1,3 @@
-"""Refresh wiring only; the frozen S/U queue and feedback engine are unchanged."""
 import json
 from collections import defaultdict, Counter
 from autonomous import Engine, Route, Task, key
@@ -8,7 +7,7 @@ def replace_routes(engine, routes):
     from support_review import capture, reconcile
 
     before = capture(engine)
-    # Keep tasks visible even when a refreshed tool abstains.
+    # Retain the task when a refreshed source abstains.
     existing = {r.target for r in routes}
     routes = list(routes) + [
         Route("no_candidate", c, "no_support", (), lambda _: None)

@@ -1,4 +1,3 @@
-"""Data for one run. Only the evaluator has access to test.csv."""
 from collections import defaultdict
 import hashlib, json, lzma, time, shutil
 import pandas as pd
@@ -34,7 +33,6 @@ def check_training(frame, labels, split):
 
 
 def bootstrap(data, name, mode):
-    """Build the original snapshot, then use one shared filtering and detection pipeline."""
     import os
 
     started = time.monotonic()
@@ -200,7 +198,6 @@ def load_program(name, frame, schema):
 
 
 def annotate_routes(native, factory, engine, generation):
-    """Carry program/model identity through the existing immutable raw routes."""
     from integrated_pool import routes_for
 
     routes = routes_for(native, factory, engine, generation)

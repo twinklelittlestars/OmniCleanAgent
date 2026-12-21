@@ -1,4 +1,3 @@
-"""Withdrawn tool support is a review trigger, never a wrong-value oracle."""
 from autonomous import key
 
 
@@ -34,7 +33,7 @@ def reconcile(engine, before):
     if not getattr(engine, "support_review_enabled", True):
         return
     changed = []
-    # Determine all direct review targets before pausing any reader.
+    # Collect all affected tasks before suspending downstream reads.
     for c, old in before.items():
         if engine.tasks[c].state != "committed":
             continue
@@ -72,5 +71,3 @@ def reconcile(engine, before):
             confirmed_wrong=False,
         )
         engine.pause_readers(c, task.version)
-    # Existing review performs hard checks, retains the value on uncertainty,
-    # and rolls back only on a failing independently authoritative constraint.

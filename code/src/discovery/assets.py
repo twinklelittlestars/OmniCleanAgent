@@ -57,8 +57,6 @@ def verify(name, download=False):
         with urlopen(url(name), timeout=60) as response:
             data = response.read()
         if name == PFD:
-            # Upstream imports the Python 3.9 collections alias. Pin the
-            # adapted Python 3.12 file by digest after this one import edit.
             data = data.replace(b"from collections import Set", b"from collections.abc import Set")
     else:
         raise FileNotFoundError(

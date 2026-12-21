@@ -1,4 +1,3 @@
-"""Persistent table and per-input-version replay cache; same rule checker."""
 import json
 from collections import Counter, defaultdict
 import pandas as pd
@@ -30,7 +29,7 @@ class CachedMonitor(Monitor):
         if self.frame.at[cell[0], cell[1]] != value:
             self.frame.at[cell[0], cell[1]] = value
             self.versions[cell[1]] += 1
-            self.cache.clear()  # versions retain correctness; bounded memory
+            self.cache.clear()
 
     def trial(self, values, cell, value, full=False):
         old = self.frame.at[cell[0], cell[1]]

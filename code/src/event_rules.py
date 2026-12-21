@@ -1,10 +1,3 @@
-"""Event-maintained existing FD/CFD candidates; no new rule, vote or S/U.
-
-Rules retain Factory thresholds (3 donors, .9, unique majority). A query excludes
-its own row and falls back to original observations for genuinely self-derived
-published donors. Every changed group is rebuilt before the next queue choice.
-The original author/KNN snapshots and expensive Factory schedule are unchanged.
-"""
 from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Sequence
@@ -31,7 +24,6 @@ def _save(path, obj):
 
 
 class RouteIndex(Sequence):
-    """Target-indexed live sequence. Local replacements never copy the full pool."""
 
     def __init__(self, by_target):
         self.by_target = by_target
@@ -198,9 +190,6 @@ class EventRules:
                 continue
             finite = declared_values(route)
             if finite is not None:
-                # Guards can temporarily reject this frozen proposal. Its
-                # complete output domain is still the declared value, not an
-                # arbitrary future value; guards and evidence remain intact.
                 for value in finite:
                     self._domain(route.target, value, schedule=False)
                 self.counts["finite_snapshot_domain_routes"] += 1
@@ -210,8 +199,7 @@ class EventRules:
                 value = None
             if value is not None:
                 self._domain(route.target, str(value), schedule=False)
-            # A dynamic nonmanaged producer may emit a future unseen value.
-            # Preserve all mapping keys rather than prune a legitimate route.
+            # Keep all keys reachable when a live input has an unknown domain.
             if (
                 finite is None
                 and route.inputs
@@ -265,7 +253,6 @@ class EventRules:
         return ancestors
 
     def _entry(self, rid, mapkey, target_row):
-        """Exact leave-one-out counts and actual published-version read scope."""
         v = self.rules[rid]
         target = (target_row, v["rhs"])
         counts = Counter()
@@ -280,6 +267,7 @@ class EventRules:
                 continue
             values = self.current[row]
             live = {c: self.refs[(row, c)] for c in (*v["lhs"], v["rhs"]) if (row, c) in self.refs}
+            # Use the original row if a donor depends on the target.
             derived = any(target in self.lineage.get((row, c), set()) for c in live)
             if derived:
                 values = self.rows[row]
@@ -288,7 +276,7 @@ class EventRules:
                 self.counts["exclude_self_derived_donor"] += 1
                 self.counts["self_derived_original_fallback"] += 1
             actual = self._rowkey(rid, values)
-            # Result-backed membership exclusions consume LHS versions only.
+            # An excluded row depends only on its determinant values.
             for col, version in live.items():
                 if actual == mapkey or col in v["lhs"]:
                     refs[(row, col)] = version
@@ -322,8 +310,6 @@ class EventRules:
         pair = (rid, row)
         entry = self._entry(rid, mapkey, row)
         if entry is not None:
-            # Keep Factory's task discovery condition. An unrelated valid raw
-            # value is not made a pending task merely for reading its column.
             currentkey = self._rowkey(rid, self.current[row])
             if target not in self.taskcells and not (
                 currentkey == mapkey and entry["value"] != self.current[row][v["rhs"]]
@@ -365,7 +351,6 @@ class EventRules:
                 )
 
     def _calculate(self):
-        # Finite observed/candidate values; no scores or truth in closure.
         while self.pending_groups or self.pending_pairs:
             if self.pending_groups:
                 rid, mapkey = min(self.pending_groups)
@@ -486,8 +471,6 @@ class EventRules:
             self.engine.emit(event, epoch=self.epoch, **data)
 
     def note(self, cell):
-        # Retain actual read ancestry even when an intermediate column is not
-        # itself a rule input; no group work is charged for unrelated columns.
         self.pending.add(cell)
 
     def _sync(self):
@@ -545,16 +528,13 @@ class EventRules:
                     self.members[rid][newkey].add(row)
                     self.history[rid][newkey].add(row)
                     self.pending_groups.add((rid, newkey))
-                # The changed row may influence a formerly visited group via
-                # its now-published membership exclusion. No unrelated group.
+                # Recheck group membership after a determinant changes.
                 for k, history in self.history[rid].items():
                     if row in history:
                         self.pending_groups.add((rid, k))
         return len(affected_rows)
 
     def _remember_raw(self, route):
-        # Preserve an actually established query, not every hypothetical raw
-        # value. Its existing producer/version guards remain untouched.
         signature = hashlib.sha256(
             json.dumps(
                 {
@@ -699,7 +679,6 @@ class EventRules:
             self.seconds += time.monotonic() - start
 
     def reset_after_batch(self, factory=None):
-        """Keep this controller/hook, replace nonmanaged raw cohort after Factory."""
         start = time.monotonic()
         self.base = defaultdict(list)
         raw = getattr(self.engine, "admission_cohort", None)

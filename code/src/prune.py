@@ -1,10 +1,3 @@
-"""Remove only disproven placeholder task seeds before initial engine creation.
-
-This layer does not rank, execute, confirm, or remove any real proposal. The
-caller must pass routes AFTER provenance admission. Keep candidates, deferred
-producers, explicit suspects, missing cells, actual trusted-result prerequisites
-and previously created tasks are retained. Raw observations are never deleted.
-"""
 from __future__ import annotations
 from collections import Counter
 from copy import copy
@@ -42,18 +35,6 @@ def prune_tasks(
     required_result_inputs=(),
     existing_tasks=()
 ):
-    """Return (task_set, routes, audit), keeping original route order/functions.
-
-    ``raw_routes`` means the surviving source routes after policy.apply and
-    need.qualify, before the runner adds uncovered no_candidate placeholders.
-    This must be applied identically for Static and Agent. Do not use it to
-    remove existing queue/review tasks during refresh.
-
-    A route may retain an input in a removed task position: its original cell
-    still exists and is read as a raw observation, not a published task result.
-    This is allowed only after exact existing schema validation succeeds. An
-    explicit requirement for a trusted result always prevents removal.
-    """
     from relclean.selector import validate_candidate
 
     start = time.monotonic()
@@ -70,7 +51,6 @@ def prune_tasks(
         if record.get("reason") != "unchanged_without_author_inference":
             continue
         cell = str(record["row_id"]), str(record["column"])
-        # A copied/foreign snapshot receipt must not prune a current task.
         if cell in values and str(record["value"]) == values[cell]:
             removed[cell] = record
     real_targets = {
@@ -172,7 +152,6 @@ def prune_tasks(
             route = copy(route)
             route.provenance = provenance
         cleaned.append(route)
-    # This invariant protects keep/alternative/deferred proposals indiscriminately.
     before = [r for r in routes if not (r.group == "no_support" and r.name == "no_candidate")]
     after = [r for r in cleaned if not (r.group == "no_support" and r.name == "no_candidate")]
     assert len(before) == len(after)

@@ -1,4 +1,3 @@
-"""Symmetric same20 conflict applicability. Original source votes, S/U unchanged."""
 from __future__ import annotations
 import hashlib, importlib.util, json, math, time
 from collections import defaultdict, Counter

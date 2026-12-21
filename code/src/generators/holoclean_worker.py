@@ -1,11 +1,9 @@
-"""Invoke author HoloClean; evaluation entry deliberately unavailable."""
 import sys, os, json, time, types
 from pathlib import Path
 
 repo, request = sys.argv[1:]
 q = json.loads(Path(request).read_text())
 sys.path.insert(0, repo)
-# Compatibility: deleted timing and numpy aliases, no inference changes.
 time.clock = time.perf_counter
 import numpy as np
 
@@ -31,7 +29,7 @@ blocked.EvalEngine = NoEvaluation
 sys.modules["evaluate"] = blocked
 os.environ[
     "PGHOST"
-] = "127.0.0.1"  # author direct psycopg2 connections must use dedicated TCP cluster
+] = "127.0.0.1"
 import holoclean
 from dataset.dbengine import DBengine
 

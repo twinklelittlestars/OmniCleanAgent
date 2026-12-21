@@ -1,4 +1,3 @@
-"""Author BClean runtime copy with reference-only bookkeeping removed."""
 import sys, shutil, json, random
 from pathlib import Path
 
@@ -26,7 +25,7 @@ p = runtime / "BClean.py"
 text = p.read_text()
 old = "self.actual_error = self.dataLoader.get_error(self.dirty_data, self.clean_data)"
 assert old in text
-text = text.replace(old, "self.actual_error = {}  # evaluation disabled")
+text = text.replace(old, "self.actual_error = {}")
 p.write_text(text)
 p = runtime / "src/infer.py"
 text = p.read_text()
@@ -35,7 +34,7 @@ end = text.index(
     "\n\t\t",
     text.index('.fillna("A Null Cell")', start) + len('.fillna("A Null Cell")'),
 )
-text = text[:start] + "\t\tclean_data = None  # never supplied or read\n" + text[end:]
+text = text[:start] + "\t\tclean_data = None\n" + text[end:]
 p.write_text(text)
 sys.path.insert(0, str(runtime))
 import numpy as np, pandas as pd

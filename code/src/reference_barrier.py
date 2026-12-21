@@ -1,4 +1,3 @@
-"""Defense in depth for accidental reference reads, not an adversarial sandbox."""
 import sys, os
 from pathlib import Path
 from store import ROOT

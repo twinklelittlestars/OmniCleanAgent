@@ -1,4 +1,3 @@
-"""FastADC display DSL -> verifier DSL, independently located predicate pairs."""
 import re
 import numpy as np
 import pandas as pd

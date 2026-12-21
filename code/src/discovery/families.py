@@ -1,6 +1,3 @@
-"""Bounded real rule discovery and full scoped verification for the selected families.
-All discovered constraints are statistical; public schema is separately authoritative.
-"""
 import itertools, json, time
 from pathlib import Path
 import numpy as np
@@ -44,7 +41,6 @@ def discover(frame, schema, entry, out):
         capabilities.append(capability)
 
     if family in {"C01", "C03", "C04", "C06", "C07"}:
-        # Partition a fixed family budget between distinct declared subcapabilities.
         base_entry = json.loads(json.dumps(entry))
         if family in {"C01", "C06"}:
             base_entry["parameters"]["max_rules"] = max(1, p["max_rules"] // 2)
@@ -94,8 +90,6 @@ def discover(frame, schema, entry, out):
                 "semantic domain / pretrained pattern",
                 full_rows=len(complete),
             )
-        # A value matching another column's validated domain is a possible move,
-        # never proof that an entire column should be renamed or silently split.
         (out / "scope.json").write_text(
             json.dumps(
                 {
@@ -200,8 +194,6 @@ def discover(frame, schema, entry, out):
                 holds=not bad,
                 full_rows=len(typed),
             )
-        # Canonical context hypotheses are finite and use actual column context;
-        # unlike sorting CSV rows, this verifies ordered attribute values.
         for size in range(min(p["max_lhs"], max(0, len(cols) - 2)) + 1):
             for context in itertools.combinations(range(len(cols)), size):
                 available = [i for i in range(len(cols)) if i not in context]
@@ -278,7 +270,7 @@ def discover(frame, schema, entry, out):
                 )
                 if len(rules) >= p["max_rules"]:
                     break
-    # One shared accepted-rule budget. Unused subcapability slots cannot vanish.
+    # Alternate FD and pattern FD candidates within each target column.
     if family == "C03":
         from collections import defaultdict, deque
 

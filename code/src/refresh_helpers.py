@@ -1,4 +1,3 @@
-"""Bounded real local-tool refresh. No reference access, no changes to S/U or review."""
 import json, time
 from collections import Counter
 from autonomous import Route, key
@@ -15,8 +14,6 @@ def save(p, x):
 
 
 def bind(route, refs, engine, generation, snapshot):
-    # References are published values substituted into this invocation, not every
-    # task the tool could have used. Unmodified original observations remain raw.
     refs = {c: v for c, v in refs.items() if c != route.target and c not in route.inputs}
     inputs = tuple(dict.fromkeys((*route.inputs, *refs)))
 

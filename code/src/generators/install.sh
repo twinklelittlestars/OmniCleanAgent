@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Install the Python workers in separate virtual environments.
 set -eu
 cd "$(dirname "$0")/../../.."
 for name in raha holoclean bclean; do

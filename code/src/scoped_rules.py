@@ -1,9 +1,3 @@
-"""Precise published-result scope for frozen FD/CFD donor mappings.
-
-Only adapter routes/indexes change. Source groups, S/U, checks and feedback
-remain the frozen engine's responsibility. Raw observations never become
-uncompleted-result prerequisites merely because a tool scanned their column.
-"""
 from collections import defaultdict
 from autonomous import Route, key
 
@@ -41,13 +35,6 @@ def rule_views(factory):
 
 
 def reachable_domains(factory, engine, native, views):
-    """Conservative finite closure; uncertain domains fall back to every key.
-
-    No confidence, S, evaluation score or label participates in reachability.
-    The finite domains include raw/original values and every supplied proposal,
-    even ones later rejected by admission. This only avoids unreachable branch
-    allocation; it cannot remove a candidate the existing frozen route can emit.
-    """
     domains = defaultdict(set)
     unknown = set()
     for c, v in factory.values.items():
@@ -61,9 +48,6 @@ def reachable_domains(factory, engine, native, views):
             domains[(str(p["row_id"]), p["column"])].add(str(p["new_value"]))
     for p in factory.base:
         domains[(str(p["row_id"]), p["column"])].add(str(p["new_value"]))
-    # Existing independent/carry routes can contain suggestions outside the
-    # current Factory. If a non-FD dynamic producer cannot be enumerated safely,
-    # use an unknown domain rather than prune its future output.
     fresh_pairs = {(r.target, r.group) for r in factory.routes if r.group != "no_support"}
     for r in list(engine.routes) + list(factory.routes):
         if r.group == "no_support":
@@ -71,8 +55,6 @@ def reachable_domains(factory, engine, native, views):
         if r.provenance.get("rule_id") in views:
             if (r.target, r.group) in fresh_pairs:
                 continue
-            # An unqueried older live rule may be carried. Its mapping domain
-            # is not the current Factory mapping, so never prune its outputs.
             unknown.add(r.target)
             continue
         if r.inputs and not r.provenance.get("immutable_training_snapshot"):
@@ -108,8 +90,6 @@ def reachable_domains(factory, engine, native, views):
         if not changed:
             break
         if iterations >= 32:
-            # A larger cyclic domain is not silently cut off. Every affected FD
-            # target becomes unknown, so route allocation retains all map keys.
             unknown.update(
                 c
                 for r in fd
@@ -156,9 +136,7 @@ class GroupScopeIndex:
                 cells = {(row, c) for row in rows for c in (*v["lhs"], v["rhs"])}
                 scoped[k] = {c: version for c, version in refs.items() if c in cells}
             self.version_refs[rid] = scoped
-            # Membership changes can affect a group the changed row did not
-            # belong to before. The invalidation index tracks all actually
-            # substituted published cells, separately from support graph edges.
+            # A changed determinant can move a row into a different group.
             for c in refs:
                 if c[1] in {*v["lhs"], v["rhs"]} and c[0] in self.rows:
                     self.rules_by_cell[c].add(rid)
@@ -219,8 +197,6 @@ def bind_scoped(fresh, factory, frame, refs, engine, native, generation, snapsho
         rid = r.provenance.get("rule_id")
         view = views.get(rid)
         if not view:
-            # Preserve the actual global training/search dependency for KNN and
-            # existing conservative treatment of unimplemented rule subtypes.
             readcols = set(factory.schema["columns"])
             if rid:
                 from rule_scope import columns
@@ -246,8 +222,6 @@ def bind_scoped(fresh, factory, frame, refs, engine, native, generation, snapsho
             if all(c in unknown or str(x) in domains[c] for c, x in zip(cells, k))
         ]
         if not possible:
-            # This route genuinely cannot emit any value under the finite
-            # current producer pool. Keep an explicit abstaining route.
             stats["fd_empty_mappings"] += 1
             result.append(
                 Route(

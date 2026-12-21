@@ -1,4 +1,3 @@
-"""Columns actually participating in each registered rule; no new rule families."""
 import json, re
 
 

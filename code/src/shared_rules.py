@@ -1,4 +1,3 @@
-"""Dirty-only shared discovery and snapshot-local statistical detection."""
 import copy, itertools, time
 from collections import Counter
 import numpy as np
@@ -262,7 +261,6 @@ def compile_constraints(results, cols, encoding=None):
                     [f"EQ(t1.{c},t2.{c})" for c in r["lhs"]] + [f'IQ(t1.{r["rhs"]},t2.{r["rhs"]})']
                 )
             elif r["family"] == "C05":
-                # HoloClean pair featurizer excludes identical tuple IDs, so equality-key DC is valid.
                 dc = "t1&t2&" + "&".join(f"EQ(t1.{c},t2.{c})" for c in r["key_columns"])
             elif (
                 r["family"] == "C09"

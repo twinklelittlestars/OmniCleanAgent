@@ -1,4 +1,3 @@
-"""Raha detection and Baran correction with the same 20 development rows."""
 import hashlib
 import json
 import os
@@ -8,7 +7,7 @@ import subprocess
 import sys
 import time
 
-# BigDaMa/raha v1.26, 43a9417de5fc6ae87900b901c8846a97fc17c274.
+# BigDaMa/raha @ 43a9417de5fc6ae87900b901c8846a97fc17c274
 AUTHOR_HASHES = {
     "detection.py": "f9c7715c26218669e82cb9f268ebde62a152e5c7413afa75b803086497c2fc49",
     "correction.py": "08320248cd990411a7551b7cb8d68a8a8c39ab8444863b8b2fb0779ee320d997",
@@ -17,7 +16,6 @@ AUTHOR_HASHES = {
 
 
 def _restrict_sampling(cls, anchor, excluded_score):
-    """Apply the experiment's development-only sampling mask in the worker."""
     import inspect
     import textwrap
 
@@ -69,7 +67,6 @@ def _worker(name):
     det.ineligible = ineligible
     d = det.initialize_dataset({"name": name + "_v16", "path": str(Path("observed.csv").resolve())})
     d.has_ground_truth = False
-    # Limit only the size of the ordered detection strategy pool.
     with multiprocessing.Pool(4) as workers:
         with patch.object(multiprocessing, "Pool", lambda: workers):
             det.run_strategies(d)

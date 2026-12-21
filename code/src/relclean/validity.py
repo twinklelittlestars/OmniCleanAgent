@@ -1,4 +1,3 @@
-"""Validity checks for dirty inputs."""
 from typing import Any
 import math, re
 
@@ -19,11 +18,6 @@ def _plain_number(raw: Any) -> float | None:
 
 
 def _number(raw: str, spec: dict) -> tuple[float | None, bool]:
-    """Parse ordinary numbers or explicitly declared units/percentages.
-
-    The boolean denotes an explicitly declared decoration that was removed.
-    It does not authorize silently replacing ordinary numeric strings.
-    """
     value = _plain_number(raw)
     if value is not None:
         return value, False

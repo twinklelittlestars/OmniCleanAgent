@@ -1,4 +1,3 @@
-"""Bounded nine-family planning with Bailian Chat Completions."""
 import hashlib
 import json
 import os

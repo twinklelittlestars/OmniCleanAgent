@@ -1,4 +1,3 @@
-"""Bounded dirty-only hypotheses. Never a constraint, vote, or wrong oracle."""
 import re, copy, hashlib, json
 from collections import Counter, defaultdict
 
@@ -75,7 +74,6 @@ def build(frame, schema):
         contexts[target] = keys
         for c in keys:
             groups = defaultdict(list)
-            # Dates are compatibility guards, not target-derived predictors or votes.
             for i in range(len(frame)):
                 if not valid(values[c][i], cols[c]):
                     continue

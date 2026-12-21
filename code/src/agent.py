@@ -1,4 +1,3 @@
-"""Build the worklist and run the cleaning agent."""
 import os
 from inputs import load_program
 from optimizations import dump_graph_gzip
@@ -205,7 +204,6 @@ def run(name, pool, method, prepared):
         + sum(prep["costs"][n] for n in names)
     )
     if prep["mode"] != "paper":
-        # The generators have just run inside the measured interval.
         historical_charge = 0.0
     actual_pre_engine = prep["prepare_actual_seconds"] + time.monotonic() - start
     charged = historical_charge + actual_pre_engine

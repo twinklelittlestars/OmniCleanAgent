@@ -1,4 +1,3 @@
-# Python 3.12.16
 backports.zstd==1.8.1
 beautifulsoup4==4.12.3
 brotli==1.2.1

@@ -1,4 +1,3 @@
-"""Productive path readiness; original S/U, trust and feedback semantics."""
 import os, withdrawal
 import heapq, json, time
 from collections import Counter
@@ -44,7 +43,7 @@ class PoolEngine(Engine):
     def refresh_heap(self):
         affected = {c for c in self.dirty if c in self.tasks}
         self.dirty.clear()
-        # A newly supported predecessor changes whether its consumers can really unlock.
+        # Recompute the contribution of each affected consumer to U.
         affected |= {t for c in list(affected) for t in self.consumers[c] if t in self.tasks}
         priorities = set(affected)
         for cell in sorted(affected, key=self.ordinal.get):
