@@ -73,8 +73,6 @@ We use Qwen (`qwen3.8-flash`) for rule selection. The default run reuses the sav
 - `--keep-work` retains intermediate files and event logs.
 - `--no-eval` saves the cleaned tables without scoring them.
 - `--check` compares existing predictions, repair counts, action counts and stopping conditions with the paper results. It does not rerun cleaning.
-- `--mode` selects `paper` (default), `rebuild` (rerun the tools with saved plans) or `fresh` (request new plans and rerun the tools). The latter two require the [tool setup](code/src/generators/README.md).
-- `--allow-profile-upload` is required only with `--mode fresh`. It allows the program to send a data profile and sample values to the configured model.
 
 ## Examples
 
