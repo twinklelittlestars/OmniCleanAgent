@@ -46,7 +46,7 @@ def timeout():
 def generate(name, frame, schema, rules, detection, labels, work):
     from .baran import generate_baran
     from .components import component, horizon
-    from tools_adapter import sha, save
+    from src.experiments.tools_adapter import sha, save
 
     work = Path(work).resolve()
     work.mkdir(parents=True, exist_ok=True)

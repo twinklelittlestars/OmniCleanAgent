@@ -6,10 +6,10 @@ import subprocess
 import time
 import pandas as pd
 
-from relclean.validity import _valid, _missing
-from relclean.selector import validate_candidate
-from shared_rules import compile_constraints
-from tools_adapter import save, sha
+from src.validation.validity import _valid, _missing
+from src.validation.selector import validate_candidate
+from src.rules.shared_rules import compile_constraints
+from src.experiments.tools_adapter import save, sha
 
 from . import HERE, PROJECT, child_env, timeout
 from .authors import REPOS, checkout
@@ -26,7 +26,7 @@ def python(name):
     ).absolute()
     if not path.is_file():
         raise FileNotFoundError(
-            f"Missing {name} interpreter at {path}. See code/TOOL_SETUP.md."
+            f"Missing {name} interpreter at {path}. See code/src/generators/README.md."
         )
     return path
 

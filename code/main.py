@@ -1,7 +1,5 @@
 """Run OmniCleanAgent on one or all of the paper datasets."""
 import argparse
-import csv
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,56 +7,11 @@ import subprocess
 import sys
 import tempfile
 import time
-from zipfile import ZipFile
+
+from src.experiments.evaluation import check, evaluate
 
 CODE = Path(__file__).resolve().parent
 DATASETS = ("hospital", "rayyan", "beers", "flights")
-
-
-def table(path):
-    with path.open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
-    by_id = {r["__rid__"]: r for r in rows}
-    if len(rows) != len(by_id):
-        raise ValueError(f"Duplicate row IDs in {path}")
-    return by_id
-
-
-def evaluate(data, output):
-    seal = json.loads((output / "seal.json").read_bytes())
-    for name in ["native.csv", "normalized.csv"]:
-        if hashlib.sha256((output / name).read_bytes()).hexdigest() != seal[name]:
-            raise ValueError(f"Prediction changed: {name}")
-    dirty = table(data / "dirty.csv")
-    final = table(output / "normalized.csv")
-    test = table(data / "test.csv")
-    with ZipFile(data / "inputs.zip") as inputs:
-        schema = json.loads(inputs.read("schema.json"))
-        split = json.loads(inputs.read("split.json"))
-    if (
-        dirty.keys() != final.keys()
-        or set(test) != set(map(str, split["test_rids"]))
-        or not test.keys() <= dirty.keys()
-    ):
-        raise ValueError("Row ID mismatch")
-    changed = correct = errors = 0
-    for i, ref in test.items():
-        for c, spec in schema["columns"].items():
-            if not spec["impute"]:
-                continue
-            old, value, truth = dirty[i][c], final[i][c], ref[c]
-            errors += old != truth
-            if value != old:
-                changed += 1
-                correct += value == truth
-    return dict(
-        precision=correct / changed if changed else 0,
-        recall=correct / errors,
-        f1=2 * correct / (changed + errors),
-        correct=correct,
-        changed=changed,
-        errors=errors,
-    )
 
 
 def run(name, base, keep, mode, score):
@@ -82,7 +35,10 @@ def run(name, base, keep, mode, score):
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         output = dest if keep else Path(tmp)
         subprocess.run(
-            [sys.executable, CODE / "src/clean.py", data, output, mode], check=True, env=env
+            [sys.executable, "-m", "src.agent.run", data, output, mode],
+            cwd=CODE,
+            check=True,
+            env=env,
         )
         if not keep:
             for file in [
@@ -128,10 +84,28 @@ if __name__ == "__main__":
         action="store_true",
         help="Send dirty profiles with sample values to the configured Bailian service for fresh planning.",
     )
+    parser.add_argument(
+        "--check", action="store_true", help="Compare existing outputs with the paper results."
+    )
     args = parser.parse_args()
     if (args.mode == "fresh") != args.allow_profile_upload:
         parser.error(
             "Use --mode fresh and --allow-profile-upload together for online planning only."
         )
-    for dataset in DATASETS if args.dataset == "all" else [args.dataset]:
-        run(dataset, args.out.resolve(), args.keep_work, args.mode, not args.no_eval)
+    datasets = DATASETS if args.dataset == "all" else [args.dataset]
+    base = args.out.resolve()
+    if args.check:
+        if args.mode != "paper" or args.keep_work or args.no_eval:
+            parser.error("--check only accepts --dataset and --out.")
+        passed = []
+        for name in datasets:
+            folder = base / name
+            if not (folder / "seal.json").is_file():
+                parser.error(f"No sealed output in {folder}. Run cleaning first.")
+            passed.append(check(folder, name, CODE.parent / "data" / name))
+        raise SystemExit(0 if all(passed) else 1)
+    for name in datasets:
+        if (base / name).exists():
+            parser.error(f"{base / name} already exists. Use --out to select a new directory.")
+    for name in datasets:
+        run(name, base, args.keep_work, args.mode, not args.no_eval)
