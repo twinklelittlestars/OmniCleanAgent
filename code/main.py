@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from zipfile import ZipFile
 
 CODE = Path(__file__).resolve().parent
 DATASETS = ("hospital", "rayyan", "beers", "flights")
@@ -31,8 +32,9 @@ def evaluate(data, output):
     dirty = table(data / "dirty.csv")
     final = table(output / "normalized.csv")
     test = table(data / "test.csv")
-    schema = json.loads((data / "schema.json").read_bytes())
-    split = json.loads((data / "split.json").read_bytes())
+    with ZipFile(data / "inputs.zip") as inputs:
+        schema = json.loads(inputs.read("schema.json"))
+        split = json.loads(inputs.read("split.json"))
     if (
         dirty.keys() != final.keys()
         or set(test) != set(map(str, split["test_rids"]))

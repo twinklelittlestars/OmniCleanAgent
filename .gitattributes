@@ -1,5 +1,0 @@
-*.py text eol=lf
-*.md text eol=lf
-*.csv -text
-*.json -text
-*.xz binary

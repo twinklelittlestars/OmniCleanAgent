@@ -1,12 +1,10 @@
 .env
+.env.*
 .venv/
+.envs/
 __pycache__/
 *.py[cod]
 output/
-.DS_Store
-
-.envs/
-.env.*
-!.env.example
 vendor/
 code/.rule-assets/
+.DS_Store

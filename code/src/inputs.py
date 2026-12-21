@@ -1,5 +1,6 @@
 from collections import defaultdict
-import hashlib, json, lzma, time, shutil
+import hashlib, json, time, shutil
+from zipfile import ZipFile
 import pandas as pd
 from store import ROOT
 from tools_adapter import sha
@@ -40,18 +41,18 @@ def bootstrap(data, name, mode):
     labels = ROOT / "data/v16_shared20" / name
     for path in [dst, labels]:
         path.mkdir(parents=True)
-    pack = None
-    if mode == "paper":
-        pack = json.loads(lzma.decompress((data / "inputs.json.xz").read_bytes()))
     files = ["dirty.csv", "schema.json", "dev_labels.csv", "split.json"]
     if mode != "fresh":
         files.append("plan.json")
-    for f in files:
-        if pack is not None and digest((data / f).read_bytes()) != pack["hashes"][f]:
-            raise ValueError(f"Input mismatch: {f}")
-        if f != "dev_labels.csv":
-            shutil.copyfile(data / f, dst / f)
-        shutil.copyfile(data / f, labels / f)
+    with ZipFile(data / "inputs.zip") as inputs:
+        pack = json.loads(inputs.read("evidence.json")) if mode == "paper" else None
+        for f in files:
+            content = (data / f).read_bytes() if f.endswith(".csv") else inputs.read(f)
+            if pack is not None and digest(content) != pack["hashes"][f]:
+                raise ValueError(f"Input mismatch: {f}")
+            if f != "dev_labels.csv":
+                (dst / f).write_bytes(content)
+            (labels / f).write_bytes(content)
     s = json.loads((dst / "schema.json").read_bytes())
     frame = pd.read_csv(dst / "dirty.csv", dtype=str, keep_default_na=False)
     train = pd.read_csv(labels / "dev_labels.csv", dtype=str, keep_default_na=False)
