@@ -1,0 +1,38 @@
+"""Generate fresh predictions without reading evaluation labels."""
+import os, sys, time, json, hashlib
+from pathlib import Path
+
+
+def main(data, out):
+    name = data.name
+    work = out / "work"
+    os.environ.update(OMNICLEAN_STORE=str(work), OMNICLEAN_OUTPUT=str(work / "run"))
+    from label_guard import install_guard
+
+    guard = install_guard(work)
+    guard.allowed_labels.add((data / "dev_labels.csv").resolve())
+    import agent, refresh
+    from inputs import bootstrap
+    from optimizations import install_cell_key_cache
+
+    install_cell_key_cache()
+    start = time.monotonic()
+    bootstrap(data, name)
+    print(name, "profile, rules and detection verified", flush=True)
+    prepared = agent.prepare(name)
+    prepared[-1]["prepare_actual_seconds"] = time.monotonic() - start
+    print(name, len(prepared[-2]), "tasks prepared", flush=True)
+    agent.run(name, "F", "Agent", prepared)
+    folder = work / "run" / name / "F_Agent"
+    for file in ("native.csv", "normalized.csv", "status.json"):
+        (out / file).write_bytes((folder / file).read_bytes())
+    seal = {
+        k: hashlib.sha256((out / k).read_bytes()).hexdigest()
+        for k in ("native.csv", "normalized.csv")
+    }
+    (out / "seal.json").write_text(json.dumps(seal, indent=2))
+    print(name, "predictions sealed", flush=True)
+
+
+if __name__ == "__main__":
+    main(*map(Path, sys.argv[1:]))

@@ -1,0 +1,161 @@
+{
+  "dataset_id": "rayyan",
+  "id_column": "__rid__",
+  "schema_version": "v16-official-raw",
+  "columns": {
+    "id": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "article_title": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "article_language": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "journal_title": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "jounral_abbreviation": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "journal_issn": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "article_jvolumn": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "article_jissue": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "article_jcreated_at": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "article_pagination": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "author_list": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    }
+  }
+}

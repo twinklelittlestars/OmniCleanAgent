@@ -1,0 +1,105 @@
+{
+  "dataset_id": "flights",
+  "id_column": "__rid__",
+  "schema_version": "v25-v16-official-raw-extension",
+  "columns": {
+    "tuple_id": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": false,
+      "use_as_predictor": false
+    },
+    "src": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "flight": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "sched_dep_time": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "act_dep_time": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "sched_arr_time": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    },
+    "act_arr_time": {
+      "kind": "categorical",
+      "missing_tokens": [
+        "",
+        "?",
+        "nan",
+        "null",
+        "none",
+        "n/a",
+        "empty"
+      ],
+      "impute": true,
+      "use_as_predictor": true
+    }
+  }
+}
